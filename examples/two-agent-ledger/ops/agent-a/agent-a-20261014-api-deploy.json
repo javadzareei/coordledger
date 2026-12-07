@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "agent-a-20261014-api-deploy",
+  "owner": "agent-a",
+  "kind": "deploy",
+  "title": "Deploy API gateway v2.4 configuration",
+  "services": ["api-gateway"],
+  "impact_scope": "shared",
+  "impact": "Brief 10-second reload of shared HTTP reverse proxy.",
+  "planned": {
+    "utc": "2026-10-14T14:00:00Z",
+    "window_s": 1800
+  },
+  "requires_ack_from": ["agent-b"],
+  "prerequisites": {},
+  "commit": "1a2b3c4",
+  "backup": {
+    "ready": true,
+    "detail": "Previous gateway config archived."
+  },
+  "rollback": "Revert to commit 0f1e2d3 and reload api-gateway.",
+  "status": "proposed",
+  "created_at": "2026-10-13T07:00:00Z",
+  "updated_at": "2026-10-13T07:00:00Z"
+}

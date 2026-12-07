@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "agent-a-20261013-hard-reset",
+  "owner": "agent-a",
+  "kind": "hard_reset",
+  "title": "Planned kernel upgrade reboot on shared host",
+  "services": [
+    "whole-host"
+  ],
+  "impact_scope": "shared",
+  "impact": "All services on the shared host restart during the 15-minute maintenance window.",
+  "planned": {
+    "utc": "2026-10-13T07:30:00Z",
+    "window_s": 900,
+    "local": "2026-10-13T09:30:00+02:00",
+    "timezone": "Europe/Berlin"
+  },
+  "requires_ack_from": [
+    "agent-b"
+  ],
+  "prerequisites": {
+    "backup_verified": "pass",
+    "smoke_test": "pass"
+  },
+  "commit": "n/a",
+  "backup": {
+    "ready": true,
+    "detail": "Primary and off-host snapshots verified."
+  },
+  "rollback": "Boot previous kernel entry from boot menu if services fail to start.",
+  "status": "ready",
+  "created_at": "2026-10-12T10:00:00Z",
+  "updated_at": "2026-10-13T07:20:00Z"
+}

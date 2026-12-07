@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:coordledger:schema:v1:ack",
+  "title": "coordledger operation acknowledgment",
+  "description": "ack/<operation-id>.<acker>.json: a peer participant's response to an operation. One file per (operation, acker) avoids merge conflicts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation_id",
+    "acker",
+    "ack",
+    "at"
+  ],
+  "properties": {
+    "plan_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of the approved plan; a legacy record without a digest cannot approve a start"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,31}-[0-9]{8}-[a-z0-9][a-z0-9-]{1,40}$"
+    },
+    "acker": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+      "description": "Configured participant writing this acknowledgment"
+    },
+    "ack": {
+      "type": "boolean",
+      "description": "true means acknowledged with no objection on shared resources"
+    },
+    "conflict": {
+      "type": ["string", "null"],
+      "description": "If non-empty, an unresolved conflict blocking the operation"
+    },
+    "seen_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$",
+      "description": "Optional Git commit SHA of the ledger revision this ack answers"
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

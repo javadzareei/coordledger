@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "operation_id": "agent-a-20261013-hard-reset",
+  "acker": "agent-b",
+  "ack": true,
+  "conflict": null,
+  "at": "2026-10-12T12:15:00Z",
+  "notes": "No batch jobs scheduled during this window.",
+  "plan_digest": "965a97e528e1cdfc7e2c61b049f4f29a65325fc3242fdf4215f50157ae8d0d29"
+}

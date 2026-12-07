@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:coordledger:schema:v1:auth",
+  "title": "coordledger human authorization",
+  "description": "auth/<operation-id>.json: explicit authorization by a named human for a high-risk operation. Its absence fails the gate closed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation_id",
+    "owner_authorized",
+    "by",
+    "at"
+  ],
+  "properties": {
+    "plan_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 of the approved plan; a legacy record without a digest cannot approve a start"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,31}-[0-9]{8}-[a-z0-9][a-z0-9-]{1,40}$"
+    },
+    "owner_authorized": {
+      "type": "boolean"
+    },
+    "by": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Identifier of the human authorizer (e.g. handle or name)"
+    },
+    "channel": {
+      "type": "string",
+      "description": "Where authorization was granted (e.g. issue #42 or incident channel)"
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

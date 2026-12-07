@@ -1,0 +1,12 @@
+include README.md
+include LICENSE
+include CONTRIBUTING.md
+include SECURITY.md
+include pyproject.toml
+recursive-include coordledger *.py *.json
+recursive-include examples *.toml *.json *.yml
+recursive-include tests *.py
+include docs/PROTOCOL.md
+include docs/DESIGN.md
+include CHANGELOG.md
+include ROADMAP.md

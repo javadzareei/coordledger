@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "agent-b-20261010-worker-restart",
+  "owner": "agent-b",
+  "kind": "service_restart",
+  "title": "Restart background queue worker after memory limit tuning",
+  "services": ["queue-worker"],
+  "impact_scope": "own_project",
+  "impact": "Isolated to agent-b queue worker.",
+  "planned": {
+    "utc": "2026-10-10T09:00:00Z",
+    "window_s": 600
+  },
+  "requires_ack_from": [],
+  "prerequisites": {},
+  "commit": "abcdef1",
+  "backup": {
+    "ready": true,
+    "detail": "Queue state persisted to disk."
+  },
+  "rollback": "Restore previous unit file and restart queue-worker.",
+  "status": "done",
+  "created_at": "2026-10-10T08:30:00Z",
+  "updated_at": "2026-10-10T09:05:00Z"
+}

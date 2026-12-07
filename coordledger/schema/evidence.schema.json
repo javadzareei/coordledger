@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:coordledger:schema:v1:evidence",
+  "title": "coordledger operation evidence",
+  "description": "evidence/<operation-id>.json: machine-readable post-operation result written by the operation owner.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation_id",
+    "at",
+    "result"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "operation_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,31}-[0-9]{8}-[a-z0-9][a-z0-9-]{1,40}$"
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "result": {
+      "enum": ["ok", "failed", "partial"]
+    },
+    "service_health": {
+      "type": "object",
+      "description": "Optional mapping of service names to health status"
+    },
+    "recovery_verified": {
+      "type": ["boolean", "null"]
+    },
+    "report_paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "operation_id": "agent-b-20261010-worker-restart",
+  "at": "2026-10-10T09:05:00Z",
+  "result": "ok",
+  "recovery_verified": true,
+  "notes": "queue-worker active and processing jobs normally."
+}

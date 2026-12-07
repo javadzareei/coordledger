@@ -1,0 +1,9 @@
+schema_version = 1
+participants = ["agent-a", "agent-b"]
+max_sync_age_s = 1800
+kinds = ["deploy", "service_restart", "net_test", "recovery", "hard_reset", "other"]
+require_auth_kinds = ["hard_reset"]
+
+[prerequisites.hard_reset]
+backup_verified = "pass"
+smoke_test = "pass"

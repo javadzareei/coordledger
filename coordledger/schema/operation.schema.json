@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:coordledger:schema:v1:operation",
+  "title": "coordledger operation record",
+  "description": "ops/<owner>/<id>.json: one JSON file per operation. The owner is the sole writer of its own operation file; peers write separate ack/<id>.<acker>.json files and a human authorizer writes auth/<id>.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "owner",
+    "kind",
+    "title",
+    "services",
+    "impact_scope",
+    "planned",
+    "status",
+    "commit",
+    "backup",
+    "rollback",
+    "prerequisites",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,31}-[0-9]{8}-[a-z0-9][a-z0-9-]{1,40}$",
+      "description": "Operation identifier: <prefix>-<YYYYMMDD>-<slug>, e.g. agent-a-20261013-hard-reset"
+    },
+    "owner": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+      "description": "Configured participant that owns and writes this operation file"
+    },
+    "kind": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+      "description": "Operation kind from ledger configuration (default: deploy, service_restart, net_test, recovery, hard_reset, other)"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 200
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Services or resources this operation restarts or disturbs"
+    },
+    "impact_scope": {
+      "enum": ["own_project", "shared"],
+      "description": "Shared operations require all peers by default; ledger ack_policy may allow a reviewer list"
+    },
+    "impact": {
+      "type": "string",
+      "description": "Plain-language summary of what other participants may notice"
+    },
+    "planned": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["utc", "window_s"],
+      "dependentRequired": {
+        "local": ["timezone"]
+      },
+      "properties": {
+        "utc": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Planned start time in ISO-8601 UTC (e.g. 2026-10-13T07:30:00Z)"
+        },
+        "window_s": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400,
+          "description": "Execution window length in seconds; operation may start only within [utc, utc + window_s]"
+        },
+        "local": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional human-readable local time corresponding to utc"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "description": "IANA time-zone name for the optional local time (e.g. Europe/Berlin, UTC)"
+        }
+      }
+    },
+    "requires_ack_from": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+      },
+      "description": "Listed reviewers; shared requires all peers unless ledger policy is listed"
+    },
+    "conflicts_with": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{1,31}-[0-9]{8}-[a-z0-9][a-z0-9-]{1,40}$"
+      },
+      "description": "Operation identifiers that must not be in progress at the same time"
+    },
+    "prerequisites": {
+      "type": "object",
+      "description": "Arbitrary key/value checks evaluated against per-kind prerequisites in ledger configuration",
+      "additionalProperties": {
+        "type": ["string", "integer", "boolean", "null"]
+      }
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$|^n/a$",
+      "description": "Git commit SHA deployed or executed by this operation, or n/a"
+    },
+    "backup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ready"],
+      "properties": {
+        "ready": {
+          "type": "boolean"
+        },
+        "detail": {
+          "type": "string",
+          "description": "Summary of what has been backed up and verified"
+        }
+      }
+    },
+    "rollback": {
+      "type": "string",
+      "minLength": 3,
+      "description": "How to undo or recover if the operation fails"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "acknowledged",
+        "ready",
+        "in_progress",
+        "started",
+        "done",
+        "cancelled",
+        "postponed",
+        "failed"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional embedded post-operation summary; standalone records live in evidence/<id>.json",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "result": {
+          "enum": ["ok", "failed", "partial", null]
+        },
+        "service_health": {
+          "type": "object"
+        },
+        "recovery_verified": {
+          "type": ["boolean", "null"]
+        },
+        "report_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

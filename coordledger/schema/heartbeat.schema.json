@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:coordledger:schema:v1:heartbeat",
+  "title": "coordledger participant heartbeat",
+  "description": "status/<participant>.json: last monitoring/sync cycle recorded by a participant. Used by the gate to verify clone freshness when --synced-at is omitted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "participant",
+    "at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "participant": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC timestamp when the participant last synced and checked the ledger"
+    },
+    "sync_ok": {
+      "type": "boolean",
+      "description": "Whether the last ledger sync succeeded (defaults to true when omitted; false fails the gate)"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$",
+      "description": "Optional Git commit SHA observed at heartbeat time"
+    },
+    "note": {
+      "type": "string"
+    }
+  }
+}
