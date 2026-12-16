@@ -71,14 +71,24 @@ Finish an active operation before moving it back to a pre-start state. An owner 
    The command holds the same local lock used by ledger writers. Use `gate` for inspection; it
    reads without the lock, so its answer is advice and `start` decides.
    With `claim_push = true` (or `start --push`), `start` also commits only the operation file
-   (`coordledger: start <id>`) and pushes `HEAD` to the same branch on `claim_remote`. The push is
-   the cross-host lock: a rejected push (the remote has newer commits), an unreachable remote, a
-   push that does not finish within 60 seconds, a detached HEAD, a missing remote, or a ledger
-   outside a Git work tree make `start` say NO with check `claim_pushed`. On NO the local commit
-   is undone and the record goes back to its previous bytes; pull and run the gate again. After a
-   timeout the push may still have landed, so pull and look before retrying. Hooks and commit
-   signing are skipped for this commit. An explicit `--config` cannot turn `claim_push` off or
-   change `claim_remote`.
+   (`coordledger: start <id>`) and pushes that exact commit to the same branch on `claim_remote`.
+   Use one push destination and a branch protected against force-pushes and deletion. A rejected
+   push restores the previous local commit and record. A detached HEAD, missing remote, or ledger
+   outside Git makes `start` say NO without pushing. Hooks and signing are skipped for this commit.
+   An explicit `--config` cannot turn `claim_push` off or change `claim_remote`.
+
+   On a 60-second push timeout, a bounded probe queries the exact push destination, not the
+   clone's cached tracking ref or the remote's possibly different fetch URL. The exact claim at the
+   observed remote tip can be recovered as YES if the remaining gate checks still pass. An
+   advanced branch is not enough, even if it includes the claim: the operation or other gate
+   inputs may have changed. A competing tip outside the claim's ancestry (and not containing
+   the claim) means this push cannot fast-forward, so the caller rolls back. An old tip, missing
+   ref, unreachable probe, or unverified ancestry does not prove the timed-out push failed.
+   `start` returns NO and prints the SHA, keeping the local claim in these unresolved cases.
+   Pause execution and retries, inspect the exact remote branch for that SHA and the current
+   operation status, cancel an abandoned active claim there, and reconcile the local checkout
+   before attempting a new claim. Probing does not push again or update a local tracking ref,
+   tag, or `FETCH_HEAD`.
 6. **Record (`evidence`, `set-status`)**: record the outcome and set the final status
    (`done` or `failed`).
 

@@ -932,8 +932,8 @@ def start_operation(
     """Check and claim a ready operation under the local ledger writer lock.
 
     When the ledger sets ``claim_push = true`` (or ``push`` is passed), the ``started`` record is
-    also committed and pushed to ``claim_remote``. A rejected, unreachable or unfinished push
-    turns the answer into NO and rolls the local record and commit back.
+    also committed and pushed to ``claim_remote``. An unverified timeout returns NO and retains
+    the local claim so the operator can reconcile it before retrying.
     """
     root = Path(ledger_root)
     with _lock_ledger(root, require_process_lock=True):
@@ -962,18 +962,36 @@ def start_operation(
             op["updated_at"] = now_iso()
             result["path"] = _write_json_atomic(root, rel, op)
             if target is not None:
-                commit, problem, made = gitclaim.commit_and_push(
-                    target, root / rel, f"coordledger: start {op_id}"
-                )
+                pushed = gitclaim.commit_and_push(target, root / rel, f"coordledger: start {op_id}")
+                problem = pushed.problem
+                if pushed.recovered:
+                    # The original window, heartbeat, or approvals may have expired while
+                    # waiting. The single expected refusal is the status this call just wrote.
+                    fresh = check_gate(root, op_id, config=config, participant=actor)
+                    expected = "status_runnable: status=started"
+                    if fresh["reasons"] != [expected]:
+                        problem = (
+                            f"claim {pushed.commit} reached {target.remote}/{target.branch}, "
+                            "but the gate no longer passes; do not run. "
+                            "Inspect and cancel the abandoned claim before retrying"
+                        )
+                        result["checks"].update(
+                            {
+                                name: passed for name, passed in fresh["checks"].items()
+                                if name != "status_runnable"
+                            }
+                        )
+                        result["reasons"].extend(reason for reason in fresh["reasons"] if reason != expected)
                 if problem is None:
                     result["checks"]["claim_pushed"] = True
                     result["claim"] = {
-                        "remote": target.remote, "branch": target.branch, "commit": commit,
+                        "remote": target.remote, "branch": target.branch, "commit": pushed.commit,
                     }
                 else:
-                    if made:
+                    if pushed.rollback_commit:
                         gitclaim.undo_commit(target, root / rel)
-                    _write_bytes_atomic(root, rel, original)
+                    if not pushed.retain_record:
+                        _write_bytes_atomic(root, rel, original)
                     result.pop("path", None)
                     _refuse_claim(result, problem)
         return result

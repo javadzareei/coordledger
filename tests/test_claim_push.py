@@ -9,19 +9,23 @@ import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Literal
 
 import pytest
 
 from coordledger import (
     ConfigError,
     announce_operation,
+    gitclaim,
     init_ledger,
     load_config,
     load_json,
+    ops,
     start_operation,
     write_heartbeat,
 )
 from coordledger.check import parse_config
+from coordledger.cli import main
 
 pytestmark = [
     pytest.mark.skipif(shutil.which("git") is None, reason="needs git"),
@@ -185,3 +189,148 @@ def test_cli_start_push_reports_the_remote(two_clones: tuple[Path, Path, Path]) 
     )
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout.strip().endswith("pushed to origin/main)")
+
+
+@pytest.mark.parametrize("separate_push_url", [False, True])
+def test_cli_recovers_lost_ack_from_exact_push_destination(
+    two_clones: tuple[Path, Path, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    separate_push_url: bool,
+) -> None:
+    remote, first, _ = two_clones
+    if separate_push_url:
+        fetch = tmp_path / "fetch.git"
+        subprocess.run(["git", "clone", "--bare", str(remote), str(fetch)], check=True, capture_output=True)
+        git(first, "remote", "set-url", "origin", str(fetch))
+        git(first, "remote", "set-url", "--push", "origin", str(remote))
+    real_git = gitclaim._git
+
+    def push_then_timeout(cwd: Path, *args: str, **kwargs: float) -> subprocess.CompletedProcess[str] | None:
+        proc = real_git(cwd, *args, **kwargs)
+        if args[0] == "push":
+            assert proc is not None and proc.returncode == 0, proc
+            raise gitclaim._Timeout
+        return proc
+
+    monkeypatch.setattr(gitclaim, "_git", push_then_timeout)
+    assert main(["start", FIRST, "--ledger", str(first / "ledger"), "--as", "agent-a", "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["ok"] and result["checks"]["claim_pushed"]
+    assert result["claim"]["commit"] == git(remote, "rev-parse", "main")
+    assert load_json(op_path(first, "agent-a", FIRST))["status"] == "started"
+
+
+@pytest.mark.parametrize("failure", ["old_tip", "probe_timeout_after_landing", "competing_tip"])
+def test_unconfirmed_timeout_refuses_and_only_rolls_back_when_push_cannot_land(
+    two_clones: tuple[Path, Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    failure: Literal["old_tip", "probe_timeout_after_landing", "competing_tip"],
+) -> None:
+    remote, first, second = two_clones
+    prior = git(first, "rev-parse", "HEAD")
+    original = op_path(first, "agent-a", FIRST).read_bytes()
+    real_git = gitclaim._git
+    claim_sha = ""
+
+    def timeout(cwd: Path, *args: str, **kwargs: float) -> subprocess.CompletedProcess[str] | None:
+        nonlocal claim_sha
+        if args[0] == "push":
+            claim_sha = git(first, "rev-parse", "HEAD")
+            if failure == "competing_tip":
+                git(second, "commit", "--allow-empty", "-m", "competing update")
+                git(second, "push", "origin", "main")
+            if failure == "probe_timeout_after_landing":
+                sent = real_git(cwd, *args, **kwargs)
+                assert sent is not None and sent.returncode == 0, sent
+                git(first, "update-ref", "refs/remotes/origin/main", prior)
+            raise gitclaim._Timeout
+        if args[:2] == ("ls-remote", "--exit-code") and failure == "probe_timeout_after_landing":
+            raise gitclaim._Timeout
+        return real_git(cwd, *args, **kwargs)
+
+    monkeypatch.setattr(gitclaim, "_git", timeout)
+    result = start_operation(first / "ledger", FIRST, participant="agent-a")
+    assert not result["ok"] and not result["checks"]["claim_pushed"]
+    assert "claim" not in result and "path" not in result
+    assert claim_sha and claim_sha in " ".join(result["reasons"])
+    assert git(first, "rev-parse", "refs/remotes/origin/main") == prior
+    assert not (first / ".git" / "FETCH_HEAD").exists()
+    if failure == "competing_tip":
+        assert git(first, "rev-parse", "HEAD") == prior
+        assert op_path(first, "agent-a", FIRST).read_bytes() == original
+        assert git(remote, "rev-parse", "main") != prior
+    else:
+        assert git(first, "rev-parse", "HEAD") == claim_sha
+        assert load_json(op_path(first, "agent-a", FIRST))["status"] == "started"
+        remote_head = claim_sha if failure == "probe_timeout_after_landing" else prior
+        assert git(remote, "rev-parse", "main") == remote_head
+        assert "do not run or retry" in " ".join(result["reasons"])
+        assert not start_operation(first / "ledger", FIRST, participant="agent-a")["ok"]
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+def test_recovered_ancestor_is_not_enough_when_remote_advanced(
+    two_clones: tuple[Path, Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    cancel: bool,
+) -> None:
+    remote, first, second = two_clones
+    real_git = gitclaim._git
+
+    def push_then_advance(cwd: Path, *args: str, **kwargs: float) -> subprocess.CompletedProcess[str] | None:
+        proc = real_git(cwd, *args, **kwargs)
+        if args[0] == "push":
+            assert proc is not None and proc.returncode == 0, proc
+            git(second, "pull", "--ff-only")
+            if cancel:
+                path = op_path(second, "agent-a", FIRST)
+                record = json.loads(path.read_text())
+                record["status"] = "cancelled"
+                path.write_text(json.dumps(record))
+                git(second, "add", "--", str(path))
+            git(second, "commit", "--allow-empty", "-m", "follow-up")
+            git(second, "push", "origin", "main")
+            raise gitclaim._Timeout
+        return proc
+
+    monkeypatch.setattr(gitclaim, "_git", push_then_advance)
+    result = start_operation(first / "ledger", FIRST, participant="agent-a")
+    sha = git(first, "rev-parse", "HEAD")
+    git(remote, "merge-base", "--is-ancestor", sha, "main")
+    assert not result["ok"] and "claim" not in result
+    assert sha in " ".join(result["reasons"])
+    expected = "claim changed or removed" if cancel else "unchanged claim on an advanced branch"
+    assert expected in " ".join(result["reasons"])
+    assert load_json(op_path(first, "agent-a", FIRST))["status"] == "started"
+
+
+def test_recovered_exact_tip_still_refuses_when_window_has_expired(
+    two_clones: tuple[Path, Path, Path], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    remote, first, _ = two_clones
+    real_git = gitclaim._git
+    real_gate = ops.check_gate
+    expired = False
+
+    def push_then_timeout(cwd: Path, *args: str, **kwargs: float) -> subprocess.CompletedProcess[str] | None:
+        nonlocal expired
+        proc = real_git(cwd, *args, **kwargs)
+        if args[0] == "push":
+            assert proc is not None and proc.returncode == 0, proc
+            expired = True
+            raise gitclaim._Timeout
+        return proc
+
+    def check_gate(*args, **kwargs):
+        if expired:
+            kwargs["now"] = (datetime.now(UTC) + timedelta(seconds=901)).timestamp()
+        return real_gate(*args, **kwargs)
+
+    monkeypatch.setattr(gitclaim, "_git", push_then_timeout)
+    monkeypatch.setattr(ops, "check_gate", check_gate)
+    result = start_operation(first / "ledger", FIRST, participant="agent-a")
+    assert not result["ok"] and not result["checks"]["within_window"]
+    assert "within_window" in " ".join(result["reasons"])
+    assert git(first, "rev-parse", "HEAD") == git(remote, "rev-parse", "main")

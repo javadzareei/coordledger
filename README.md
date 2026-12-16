@@ -153,10 +153,16 @@ ledger lock. A sequence of separate `gate` and `set-status` calls cannot make an
 When agents work from separate clones, turn on `claim_push = true` in the ledger config (or pass
 `start --push`). `start` then commits the `started` record and pushes it to `claim_remote`
 (default `origin`), on the clone's current branch. The remote is the referee: if another clone
-pushed first, the push is rejected and `start` says NO. An unreachable remote, a push that takes
-longer than 60 seconds, a detached HEAD, a missing remote, or a ledger outside Git also mean NO.
-On NO, the local commit and record are rolled back, so pull, run the gate again, and retry.
-The setting is off by default, so a ledger without a remote works as before.
+pushed first, the push is rejected and `start` says NO. Use one push destination and protect the
+ledger branch against force-pushes and deletion. If a push times out after 60 seconds, `start`
+checks the exact destination branch. It returns YES only when the branch still points to the
+exact claim commit and the other gate checks still pass.
+
+An unconfirmed timeout is not a safe retry: `start` says NO, prints the claim SHA and keeps the
+local `started` record. Do not run the operation. Inspect that SHA and operation on the push
+destination, cancel any abandoned active claim, and reconcile the local record before retrying.
+If a competing remote commit proves the timed-out push could not fast-forward, `start` rolls back
+the local claim as it does for an ordinary rejection. The setting is off by default.
 
 ## CLI reference
 

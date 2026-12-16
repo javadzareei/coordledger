@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- New opt-in `claim_push = true` ledger setting (and `start --push`, `init --claim-push`): `start` commits the `started` record and pushes it to `claim_remote` (default `origin`). The remote decides who claimed first across clones: a rejected, unreachable or unfinished push means NO and the local claim is rolled back (new check `claim_pushed`). Off by default, so ledgers without a remote are unchanged. Suggested by a reader of the launch article.
+- New opt-in `claim_push = true` ledger setting (and `start --push`, `init --claim-push`): `start` commits the `started` record and pushes it to `claim_remote` (default `origin`). The remote decides who claimed first across clones: a rejected push means NO and the local claim is rolled back (new check `claim_pushed`). Off by default, so ledgers without a remote are unchanged. Suggested by a reader of the launch article.
+- Reconcile a timed-out claim push against the exact remote branch before rolling back. If it cannot be verified, refuse execution and retain the local claim with its SHA for operator recovery ([#22](https://github.com/javadzareei/coordledger/issues/22)).
 - `gate` and `start` now refuse while another participant's `shared` operation is `started` or `in_progress` in an overlapping planned window, even when nobody declared a conflict (new check `no_shared_overlap`). Suggested by a reader of the launch article.
 - `gate --synced-at` can no longer override a heartbeat that reports a failed sync; it still replaces a missing one.
 - `heartbeat` records the ledger clone's Git `HEAD` as `commit` when `--commit` is not given. The gate checks a heartbeat's commit against the clone's history and fails closed when the clone does not have it (Git work trees only).
