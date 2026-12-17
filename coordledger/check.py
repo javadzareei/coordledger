@@ -237,6 +237,24 @@ def _local_datetime(value: str, zone: ZoneInfo) -> datetime:
     return datetime.fromisoformat(text).astimezone(zone)
 
 
+def valid_operation_id(value: str) -> bool:
+    """Check the operation ID shape and its UTC calendar date."""
+    if not ID_RE.fullmatch(value):
+        return False
+    # Both the prefix and the slug may themselves contain date-like tokens.
+    # Try each split that leaves a legal prefix and slug, including adjacent dates.
+    for match in re.finditer(r"-([0-9]{8})(?=-[a-z0-9][a-z0-9-]{1,40}\Z)", value):
+        if not 2 <= match.start() <= 32:
+            continue
+        day = match[1]
+        try:
+            datetime(int(day[:4]), int(day[4:6]), int(day[6:]))
+        except ValueError:
+            continue
+        return True
+    return False
+
+
 def _validate_local_time(planned: dict[str, Any], errs: list[str]) -> None:
     local = planned.get("local")
     if "local" in planned:
@@ -623,7 +641,7 @@ def validate_operation(obj: Any, config: LedgerConfig | None = None) -> list[str
         _req_type(obj, errs, key, typ)
 
     op_id = obj.get("id")
-    if isinstance(op_id, str) and not ID_RE.fullmatch(op_id):
+    if isinstance(op_id, str) and not valid_operation_id(op_id):
         errs.append("id must match <prefix>-<YYYYMMDD>-<slug>")
 
     owner = obj.get("owner")
@@ -706,7 +724,7 @@ def validate_operation(obj: Any, config: LedgerConfig | None = None) -> list[str
 
     if "conflicts_with" in obj:
         cw = obj["conflicts_with"]
-        if not isinstance(cw, list) or not all(isinstance(x, str) and ID_RE.fullmatch(x) for x in cw):
+        if not isinstance(cw, list) or not all(isinstance(x, str) and valid_operation_id(x) for x in cw):
             errs.append("conflicts_with must be a list of valid operation IDs")
         elif len(set(cw)) != len(cw):
             errs.append("conflicts_with must not contain duplicate operation IDs")
@@ -762,7 +780,7 @@ def validate_ack(obj: Any, config: LedgerConfig | None = None) -> list[str]:
 
     _req_type(obj, errs, "operation_id", str)
     op_id = obj.get("operation_id")
-    if isinstance(op_id, str) and not ID_RE.fullmatch(op_id):
+    if isinstance(op_id, str) and not valid_operation_id(op_id):
         errs.append("operation_id must match <prefix>-<YYYYMMDD>-<slug>")
 
     _req_type(obj, errs, "acker", str)
@@ -813,7 +831,7 @@ def validate_auth(obj: Any) -> list[str]:
 
     _req_type(obj, errs, "operation_id", str)
     op_id = obj.get("operation_id")
-    if isinstance(op_id, str) and not ID_RE.fullmatch(op_id):
+    if isinstance(op_id, str) and not valid_operation_id(op_id):
         errs.append("operation_id must match <prefix>-<YYYYMMDD>-<slug>")
 
     if not isinstance(obj.get("owner_authorized"), bool):
@@ -888,7 +906,7 @@ def validate_evidence(obj: Any) -> list[str]:
 
     _req_type(obj, errs, "operation_id", str)
     op_id = obj.get("operation_id")
-    if isinstance(op_id, str) and not ID_RE.fullmatch(op_id):
+    if isinstance(op_id, str) and not valid_operation_id(op_id):
         errs.append("operation_id must match <prefix>-<YYYYMMDD>-<slug>")
 
     _req_type(obj, errs, "at", str)

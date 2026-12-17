@@ -33,7 +33,6 @@ from coordledger.check import (
     DEFAULT_KINDS,
     DEFAULT_MAX_SYNC_AGE_S,
     DEFAULT_REQUIRE_AUTH_KINDS,
-    ID_RE,
     PARTICIPANT_RE,
     PLAN_DIGEST_VERSION,
     SCHEMA_VERSION,
@@ -46,6 +45,7 @@ from coordledger.check import (
     load_config,
     parse_timestamp,
     plan_digest,
+    valid_operation_id,
     validate_ack,
     validate_auth,
     validate_evidence,
@@ -462,7 +462,7 @@ def make_operation_id(owner: str, utc: str, slug_source: str) -> str:
         slug = "op"
 
     op_id = f"{prefix}-{date_part}-{slug}"
-    if not ID_RE.fullmatch(op_id):
+    if not valid_operation_id(op_id):
         raise LedgerOperationError(f"could not construct a valid operation id from {op_id!r}")
     return op_id
 
@@ -615,7 +615,7 @@ def announce_operation(
         raise LedgerOperationError(f"participant {participant!r} is not configured")
 
     resolved_id = op_id or make_operation_id(participant, utc, slug or title)
-    if not ID_RE.fullmatch(resolved_id):
+    if not valid_operation_id(resolved_id):
         raise LedgerOperationError(f"invalid operation id {resolved_id!r}")
 
     rel = f"ops/{participant}/{resolved_id}.json"
@@ -863,7 +863,7 @@ def set_operation_status(
         raise LedgerOperationError(f"participant {participant!r} is not configured")
     if status not in STATUSES:
         raise LedgerOperationError(f"invalid status {status!r}; expected one of {', '.join(STATUSES)}")
-    if not isinstance(op_id, str) or not ID_RE.fullmatch(op_id):
+    if not isinstance(op_id, str) or not valid_operation_id(op_id):
         raise LedgerOperationError(f"invalid operation id {op_id!r}", exit_code=2)
 
     rel = f"ops/{participant}/{op_id}.json"

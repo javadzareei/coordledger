@@ -457,3 +457,23 @@ def test_shared_overlap_fails_closed_on_unreadable_other_window() -> None:
     res = run_gate(other_ops=[_other_shared_op(planned={"utc": "not a time", "window_s": 60})])
     assert not res["ok"]
     assert res["checks"]["no_shared_overlap"] is False
+
+
+def test_ack_operation_id_needs_a_calendar_date() -> None:
+    for day in ("99999999", "20230229", "20260431", "00000101"):
+        assert validate_ack(ack_ok(f"agent-b-{day}-demo"))
+    assert not validate_ack(ack_ok("agent-b-20240229-demo"))
+
+
+def test_operation_id_can_have_date_like_tokens_in_owner_or_slug() -> None:
+    from coordledger.ops import make_operation_id
+
+    for owner, slug in (
+        ("agent-b", "report-20260431-qa"),
+        ("agent-20260431", "report"),
+        ("agent-20260431", "20260431-qa"),
+    ):
+        op_id = make_operation_id(owner, "2026-12-16T12:00:00Z", slug)
+        assert op_id == f"{owner}-20261216-{slug}"
+        assert not validate_ack(ack_ok(op_id))
+    assert validate_ack(ack_ok("agent-20260431-20260229-demo"))

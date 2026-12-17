@@ -17,7 +17,6 @@ from typing import Any
 
 from coordledger.check import (
     ACTIVE_STATUSES,
-    ID_RE,
     PARTICIPANT_RE,
     LedgerConfig,
     _approval_plan_error,
@@ -29,6 +28,7 @@ from coordledger.check import (
     load_json,
     parse_timestamp,
     plan_digest,
+    valid_operation_id,
     validate_ack,
     validate_auth,
     validate_evidence,
@@ -226,7 +226,7 @@ def load_operation(
     not found, or ``(None, error_message)`` if the ID is invalid, symlinked, duplicated across
     directories, unreadable, or mismatched with its file path.
     """
-    if not isinstance(op_id, str) or not ID_RE.fullmatch(op_id):
+    if not isinstance(op_id, str) or not valid_operation_id(op_id):
         return None, f"invalid operation id {op_id!r}"
 
     root = Path(ledger_root)
@@ -314,7 +314,7 @@ def _is_other_op_ack_filename(name: str, op_id: str) -> bool:
     file_op_id, file_acker = parts
     return (
         file_op_id != op_id
-        and bool(ID_RE.fullmatch(file_op_id))
+        and bool(valid_operation_id(file_op_id))
         and bool(PARTICIPANT_RE.fullmatch(file_acker))
     )
 
@@ -838,7 +838,7 @@ def check_gate(
     cfg = config if config is not None else load_config(root, config_path=config_path)
     effective_now = time.time() if now is None else now
 
-    if not isinstance(op_id, str) or not ID_RE.fullmatch(op_id):
+    if not isinstance(op_id, str) or not valid_operation_id(op_id):
         return {
             "ok": False,
             "checks": {"operation_found": False},
