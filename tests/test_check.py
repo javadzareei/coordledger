@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -537,3 +538,98 @@ def test_duplicate_check_does_not_overwrite_the_first_result() -> None:
     with pytest.raises(ValueError, match="duplicate check name: sync_fresh"):
         _record_check(checks, "sync_fresh", True)
     assert checks == {"sync_fresh": False}
+
+
+@pytest.mark.parametrize(
+    ("raw_config", "expected_message"),
+    [
+        # Root
+        ([], "configuration root must be a table/object"),
+        # Unknown key
+        (
+            {"participants": ["alice", "bob"], "colour": "red"},
+            "unknown configuration key(s): colour",
+        ),
+        # participants
+        (
+            {"participants": []},
+            "participants must be a non-empty list of participant names",
+        ),
+        (
+            {"participants": ["alice", 3]},
+            "every entry in participants must be a string",
+        ),
+        (
+            {"participants": ["alice", "alice"]},
+            "duplicate participant name: 'alice'",
+        ),
+        # default_participant
+        (
+            {"participants": ["alice", "bob"], "default_participant": 3},
+            "default_participant must be a string",
+        ),
+        (
+            {"participants": ["alice", "bob"], "default_participant": "carol"},
+            "default_participant 'carol' is not in participants",
+        ),
+        # ack_policy
+        (
+            {"participants": ["alice", "bob"], "ack_policy": "some"},
+            "ack_policy must be all or listed",
+        ),
+        # kinds
+        (
+            {"participants": ["alice", "bob"], "kinds": []},
+            "kinds must be a non-empty list of strings",
+        ),
+        (
+            {"participants": ["alice", "bob"], "kinds": ["start", "Bad Kind"]},
+            "invalid operation kind: 'Bad Kind'",
+        ),
+        (
+            {"participants": ["alice", "bob"], "kinds": ["start", "start"]},
+            "duplicate operation kind: 'start'",
+        ),
+        # require_auth_kinds
+        (
+            {"participants": ["alice", "bob"], "require_auth_kinds": "start"},
+            "require_auth_kinds must be a list of strings",
+        ),
+        (
+            {
+                "participants": ["alice", "bob"],
+                "kinds": ["start"],
+                "require_auth_kinds": ["deploy"],
+            },
+            "require_auth_kinds entry 'deploy' is not in kinds",
+        ),
+        # prerequisites
+        (
+            {"participants": ["alice", "bob"], "prerequisites": []},
+            "prerequisites must be a mapping of kind -> prerequisite map",
+        ),
+        (
+            {"participants": ["alice", "bob"], "prerequisites": {"start": 3}},
+            "each prerequisites entry must map a kind name to a key/value object",
+        ),
+        (
+            {
+                "participants": ["alice", "bob"],
+                "kinds": ["start"],
+                "prerequisites": {"deploy": {}},
+            },
+            "prerequisites key 'deploy' is not in kinds",
+        ),
+        (
+            {"participants": ["alice", "bob"], "kinds": ["start"], "prerequisites": {"start": {" ": 1}}},
+            "prerequisites.start has an invalid key: ' '",
+        ),
+        (
+            {"participants": ["alice", "bob"], "kinds": ["start"], "prerequisites": {"start": {"a": [1]}}},
+            "prerequisites.start.a must be a string, integer, boolean, or null",
+        ),
+    ],
+)
+def test_parse_config_invalid_messages(raw_config, expected_message):
+    with pytest.raises(ConfigError, match=re.escape(expected_message)):
+        parse_config(raw_config)
