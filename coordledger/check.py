@@ -1096,6 +1096,7 @@ def evaluate_gate(
     require_ack: bool | None = None,
     require_auth: bool | None = None,
     max_sync_age_s: int | None = None,
+    now_overridden: bool = False,
     other_ops: list[dict[str, Any]] | None = None,
     invalid_ack_errors: list[str] | None = None,
     invalid_op_errors: list[str] | None = None,
@@ -1123,6 +1124,15 @@ def evaluate_gate(
     if not is_strict_int(effective_max_age) or effective_max_age < 0:
         check("config_valid", False, "max_sync_age_s must be a non-negative integer")
         return {"ok": False, "checks": checks, "reasons": reasons}
+
+    if now_overridden:
+        waivers.append(f"clock: --now {now} (evaluated at the given time, not the current one)")
+    if max_sync_age_s is not None:
+        default_max_age = config.max_sync_age_s if config is not None else DEFAULT_MAX_SYNC_AGE_S
+        if effective_max_age != default_max_age:
+            waivers.append(
+                f"freshness: --max-sync-age-s {effective_max_age} (ledger policy allows {default_max_age}s)"
+            )
 
     if not is_strict_number(now):
         check("clock_valid", False, "now must be a finite epoch timestamp (not boolean)")
@@ -1152,6 +1162,10 @@ def evaluate_gate(
             check("sync_fresh", False, "coordination clone freshness unknown")
         else:
             check("sync_healthy", True)
+            if sync.get("source") == "cli:--synced-at":
+                waivers.append(
+                    f"freshness: --synced-at {fetched_at} (stands in for a missing heartbeat record)"
+                )
             age = float(now) - float(fetched_at)
             if not math.isfinite(age):
                 check("sync_fresh", False, "sync age overflow (non-finite difference)")

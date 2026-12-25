@@ -838,6 +838,7 @@ def check_gate(
     config: LedgerConfig | None = None,
     config_path: str | Path | None = None,
     max_sync_age_s: int | None = None,
+    now_overridden: bool = False,
     require_ack: bool | None = None,
     require_auth: bool | None = None,
 ) -> dict[str, Any]:
@@ -918,6 +919,7 @@ def check_gate(
         require_ack=require_ack,
         require_auth=require_auth,
         max_sync_age_s=max_sync_age_s,
+        now_overridden=now_overridden,
         other_ops=other_ops,
         invalid_ack_errors=ack_errors or None,
         invalid_op_errors=op_errors or None,
