@@ -25,3 +25,13 @@ Maintainer: [@javadzareei](https://github.com/javadzareei)
   - [#43](https://github.com/javadzareei/coordledger/pull/43) test: cover refusal and not-found paths in gate.load\_operation
 - [@mdabydeen](https://github.com/mdabydeen)
   - [#47](https://github.com/javadzareei/coordledger/pull/47) fix(ops): respect umask when creating ledger files
+- [@kukirin-ui](https://github.com/kukirin-ui)
+  - [#50](https://github.com/javadzareei/coordledger/pull/50) ci: move GitHub Actions off deprecated Node.js 20
+- [@humammoin09-blip](https://github.com/humammoin09-blip)
+  - [#72](https://github.com/javadzareei/coordledger/pull/72) test: add ConfigError message checks for coordledger.toml (\#71)
+  - [#73](https://github.com/javadzareei/coordledger/pull/73) docs: add pre-release ledger CI workflow template (\#3)
+
+## Issues and reviews
+
+- [@mdabydeen](https://github.com/mdabydeen)
+  - reported [#70](https://github.com/javadzareei/coordledger/issues/70) parse\_timestamp accepts UTC offsets with minutes of 60 or more
