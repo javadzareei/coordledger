@@ -248,7 +248,9 @@ def commit_and_push(target: ClaimTarget, path: Path, message: str) -> ClaimResul
     if _ok(pushed):
         return ClaimResult(commit=sha, retain_record=True)
     out = (pushed.stdout if pushed is not None else "") + (pushed.stderr if pushed is not None else "")
-    if "[rejected]" in out or "non-fast-forward" in out or "fetch first" in out:
+    # "[remote rejected]" is a refusal by the server itself, for example a pre-receive hook or a
+    # protected branch, so the claim did not land either.
+    if any(mark in out for mark in ("[rejected]", "[remote rejected]", "non-fast-forward", "fetch first")):
         return ClaimResult(
             commit=sha,
             problem=f"{target.remote} already has newer commits on {target.branch} (another clone may have "

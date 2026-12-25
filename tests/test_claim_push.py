@@ -200,6 +200,22 @@ def test_git_that_cannot_start_rolls_back(
     assert git(first, "status", "--porcelain") == ""
 
 
+def test_a_push_the_server_refuses_rolls_back(two_clones: tuple[Path, Path, Path]) -> None:
+    """A pre-receive hook that refuses the push gives "[remote rejected]": the claim did not land."""
+    remote, first, _ = two_clones
+    hook = remote / "hooks" / "pre-receive"
+    hook.write_text("#!/bin/sh\necho 'branch is protected' >&2\nexit 1\n")
+    hook.chmod(0o755)
+    before = op_path(first, "agent-a", FIRST).read_bytes()
+    head = git(first, "rev-parse", "HEAD")
+    result = start_operation(first / "ledger", FIRST, participant="agent-a")
+    assert not result["ok"] and not result["checks"]["claim_pushed"]
+    assert "remote outcome unknown" not in " ".join(result["reasons"])
+    assert op_path(first, "agent-a", FIRST).read_bytes() == before
+    assert git(first, "rev-parse", "HEAD") == head
+    assert git(first, "status", "--porcelain") == ""
+
+
 def _git_that_fails_after_pushing(tmp_path: Path) -> Path:
     """The wrapper from the report: it runs the real push, then fails as if the connection dropped."""
     real = shutil.which("git")
