@@ -250,3 +250,40 @@ def test_load_sync_from_heartbeat_invalid_participant(tmp_path: Path) -> None:
     assert res_bad["ok"] is False
     res_unknown = load_sync_from_heartbeat(tmp_path, "agent-z", cfg)
     assert res_unknown["ok"] is False
+
+
+def test_gate_waivers_list_override_inputs(tmp_path: Path) -> None:
+    """coordledger#76: --now, --synced-at and --max-sync-age-s appear as waivers."""
+    from coordledger.check import DEFAULT_MAX_SYNC_AGE_S
+
+    ledger, op_id = _setup_ready_ledger(tmp_path)
+    now = parse_timestamp("2026-10-13T07:35:00Z")
+    assert now is not None
+    write_heartbeat(ledger, "agent-a", at="2026-10-13T07:32:00Z")
+
+    # Plain gate: no override waivers.
+    res_plain = check_gate(ledger, op_id, now=now)
+    assert res_plain["ok"], res_plain["reasons"]
+    assert "waivers" not in res_plain
+
+    # --now: waiver names the override and the value.
+    res_now = check_gate(ledger, op_id, now=now, now_overridden=True)
+    assert res_now["ok"], res_now["reasons"]
+    assert any(w.startswith("clock: --now") for w in res_now["waivers"])
+
+    # --synced-at: waiver names the stand-in time.
+    res_synced = check_gate(ledger, op_id, now=now, synced_at=now - 60)
+    assert res_synced["ok"], res_synced["reasons"]
+    assert any("--synced-at" in w for w in res_synced["waivers"])
+
+    # --max-sync-age-s equal to the policy value: no waiver, the input did not change.
+    res_equal = check_gate(ledger, op_id, now=now, max_sync_age_s=DEFAULT_MAX_SYNC_AGE_S)
+    assert res_equal["ok"], res_equal["reasons"]
+    assert "waivers" not in res_equal
+
+    # --max-sync-age-s above the policy value: waiver names option and value.
+    res_age = check_gate(ledger, op_id, now=now, max_sync_age_s=999999999)
+    assert res_age["ok"], res_age["reasons"]
+    assert any(
+        "--max-sync-age-s 999999999" in w and "allows" in w for w in res_age["waivers"]
+    )

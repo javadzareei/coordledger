@@ -779,6 +779,7 @@ def _cmd_gate(args: argparse.Namespace) -> int:
         participant=participant,
         config_path=args.config,
         max_sync_age_s=args.max_sync_age_s,
+        now_overridden=args.now is not None,
         require_ack=args.require_ack,
         require_auth=args.require_auth,
     )
