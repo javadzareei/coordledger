@@ -140,9 +140,15 @@ def _known_tip(target: ClaimTarget, ref: str, sha: str) -> str | None:
     return fields[0]
 
 
-def _reconcile_timeout(target: ClaimTarget, rel: str, sha: str) -> ClaimResult:
+def _reconcile_unknown(target: ClaimTarget, rel: str, sha: str, what: str) -> ClaimResult:
+    """Find out from the push destination whether a push whose outcome is unknown landed.
+
+    ``what`` says how the push ended ("timed out", or "failed (<git's message>)"). A push
+    that times out, or fails for any reason other than a clear rejection, may still have
+    reached the server, for example when the connection drops after the server accepted it.
+    """
     ref = f"refs/heads/{target.branch}"
-    context = f"push to {target.remote}/{target.branch} timed out; claim {sha}"
+    context = f"push to {target.remote}/{target.branch} {what}; claim {sha}"
     recovery = (
         "local claim retained; do not run or retry the operation. "
         "Inspect this SHA on the exact push destination; cancel any abandoned active claim "
@@ -212,7 +218,7 @@ def _claim_commit(target: ClaimTarget, rel: str, message: str) -> str | None:
 
 
 def commit_and_push(target: ClaimTarget, path: Path, message: str) -> ClaimResult:
-    """Commit only ``path`` and push the exact claim, reconciling a timed-out push."""
+    """Commit only ``path`` and push the exact claim, reconciling a push whose outcome is unknown."""
     rel = os.path.relpath(path.resolve(), target.top.resolve())
     try:
         if not _ok(added := _git(target.top, "add", "--", rel)):
@@ -238,7 +244,7 @@ def commit_and_push(target: ClaimTarget, path: Path, message: str) -> ClaimResul
             target.remote, f"{sha}:refs/heads/{target.branch}", timeout=PUSH_TIMEOUT_S,
         )
     except _Timeout:
-        return _reconcile_timeout(target, rel, sha)
+        return _reconcile_unknown(target, rel, sha, "timed out")
     if _ok(pushed):
         return ClaimResult(commit=sha, retain_record=True)
     out = (pushed.stdout if pushed is not None else "") + (pushed.stderr if pushed is not None else "")
@@ -249,10 +255,15 @@ def commit_and_push(target: ClaimTarget, path: Path, message: str) -> ClaimResul
                     "claimed first); pull and run the gate again",
             rollback_commit=True,
         )
-    return ClaimResult(
-        commit=sha,
-        problem=f"could not push the claim to {target.remote}: {_detail(pushed)}", rollback_commit=True,
-    )
+    if pushed is None:
+        # git could not be started, so nothing reached the remote.
+        return ClaimResult(
+            commit=sha, problem=f"could not push the claim to {target.remote}: {_detail(pushed)}",
+            rollback_commit=True,
+        )
+    # Any other failure (a dropped connection, a client-side error after the server accepted
+    # the pack, an unreachable remote) does not prove that the claim is missing on the remote.
+    return _reconcile_unknown(target, rel, sha, f"failed ({_detail(pushed)})")
 
 
 def undo_commit(target: ClaimTarget, path: Path, sha: str) -> str | None:

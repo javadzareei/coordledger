@@ -80,13 +80,14 @@ Finish an active operation before moving it back to a pre-start state. An owner 
    outside Git makes `start` say NO without pushing. Hooks and signing are skipped for this commit.
    An explicit `--config` cannot turn `claim_push` off or change `claim_remote`.
 
-   On a 60-second push timeout, a bounded probe queries the exact push destination, not the
+   On a 60-second push timeout, or a failed push that is not a clear rejection (`[rejected]`,
+   non-fast-forward, `fetch first`), a bounded probe queries the exact push destination, not the
    clone's cached tracking ref or the remote's possibly different fetch URL. The exact claim at the
    observed remote tip can be recovered as YES if the remaining gate checks still pass. An
    advanced branch is not enough, even if it includes the claim: the operation or other gate
    inputs may have changed. A competing tip outside the claim's ancestry (and not containing
    the claim) means this push cannot fast-forward, so the caller rolls back. An old tip, missing
-   ref, unreachable probe, or unverified ancestry does not prove the timed-out push failed.
+   ref, unreachable probe, or unverified ancestry does not prove the push failed.
    `start` returns NO and prints the SHA, keeping the local claim in these unresolved cases.
    Pause execution and retries, inspect the exact remote branch for that SHA and the current
    operation status, cancel an abandoned active claim there, and reconcile the local checkout

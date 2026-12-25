@@ -160,15 +160,18 @@ When agents work from separate clones, turn on `claim_push = true` in the ledger
 `start --push`). `start` then commits the `started` record and pushes it to `claim_remote`
 (default `origin`), on the clone's current branch. The remote is the referee: if another clone
 pushed first, the push is rejected and `start` says NO. Use one push destination and protect the
-ledger branch against force-pushes and deletion. If a push times out after 60 seconds, `start`
-checks the exact destination branch. It returns YES only when the branch still points to the
-exact claim commit and the other gate checks still pass.
+ledger branch against force-pushes and deletion. A push can reach the remote and still fail on
+the client, for example when the connection drops after the server accepted it. So when a push
+times out after 60 seconds, or fails for any reason other than a clear rejection, `start` checks
+the exact destination branch. It returns YES only when the branch still points to the exact
+claim commit and the other gate checks still pass.
 
-An unconfirmed timeout is not a safe retry: `start` says NO, prints the claim SHA and keeps the
+An unconfirmed push is not a safe retry: `start` says NO, prints the claim SHA and keeps the
 local `started` record. Do not run the operation. Inspect that SHA and operation on the push
 destination, cancel any abandoned active claim, and reconcile the local record before retrying.
-If a competing remote commit proves the timed-out push could not fast-forward, `start` rolls back
-the local claim as it does for an ordinary rejection. The rollback removes the claim commit or
+This also happens when the remote cannot be reached at all, because `start` cannot tell that
+apart from a push that landed. If a competing remote commit proves the push could not
+fast-forward, `start` rolls back the local claim as it does for an ordinary rejection. The rollback removes the claim commit or
 nothing: if something else committed in the same clone during the push, `start` leaves history alone
 and prints the claim SHA and how to undo it. The setting is off by default.
 
