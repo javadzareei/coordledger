@@ -80,8 +80,9 @@ Finish an active operation before moving it back to a pre-start state. An owner 
    outside Git makes `start` say NO without pushing. Hooks and signing are skipped for this commit.
    An explicit `--config` cannot turn `claim_push` off or change `claim_remote`.
 
-   On a 60-second push timeout, or a failed push that is not a clear rejection (`[rejected]`,
-   non-fast-forward, `fetch first`), a bounded probe queries the exact push destination, not the
+   A push is refused only when Git's own status line for the pushed branch says `[rejected]` or
+   `[remote rejected]`; text that a server hook prints does not count. On a 60-second push timeout,
+   or any other failed push, a bounded probe queries the exact push destination, not the
    clone's cached tracking ref or the remote's possibly different fetch URL. The exact claim at the
    observed remote tip can be recovered as YES if the remaining gate checks still pass. An
    advanced branch is not enough, even if it includes the claim: the operation or other gate

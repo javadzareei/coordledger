@@ -210,13 +210,15 @@ def test_a_push_the_server_refuses_rolls_back(two_clones: tuple[Path, Path, Path
     head = git(first, "rev-parse", "HEAD")
     result = start_operation(first / "ledger", FIRST, participant="agent-a")
     assert not result["ok"] and not result["checks"]["claim_pushed"]
-    assert "remote outcome unknown" not in " ".join(result["reasons"])
+    reasons = " ".join(result["reasons"])
+    assert "remote outcome unknown" not in reasons
+    assert "refused the claim: [remote rejected] (pre-receive hook declined)" in reasons
     assert op_path(first, "agent-a", FIRST).read_bytes() == before
     assert git(first, "rev-parse", "HEAD") == head
     assert git(first, "status", "--porcelain") == ""
 
 
-def _git_that_fails_after_pushing(tmp_path: Path) -> Path:
+def _git_that_fails_after_pushing(tmp_path: Path, *, show_output: bool = False) -> Path:
     """The wrapper from the report: it runs the real push, then fails as if the connection dropped."""
     real = shutil.which("git")
     assert real is not None
@@ -226,13 +228,51 @@ def _git_that_fails_after_pushing(tmp_path: Path) -> Path:
     wrapper.write_text(
         "#!/bin/sh\n"
         'for a in "$@"; do if [ "$a" = "push" ]; then\n'
-        f'  "{real}" "$@" >/dev/null 2>&1\n'
+        f'  "{real}" "$@"{"" if show_output else " >/dev/null 2>&1"}\n'
         '  echo "fatal: the remote end hung up unexpectedly" >&2; exit 128\n'
         "fi; done\n"
         f'exec "{real}" "$@"\n'
     )
     wrapper.chmod(0o755)
     return bin_dir
+
+
+@pytest.mark.parametrize("message", [
+    "Reminder: fetch first before your next update.",
+    "Documentation: [remote rejected] means a policy refusal.",
+    "[rejected] non-fast-forward",
+    "!\\t%s:refs/heads/main\\t[rejected] (fetch first)",
+])
+def test_words_from_a_server_hook_are_not_a_refusal(
+    two_clones: tuple[Path, Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, message: str,
+) -> None:
+    """The server accepts the claim, its hook prints words from Git's refusals, then the push fails."""
+    remote, first, _ = two_clones
+    hook = remote / "hooks" / "post-receive"
+    hook.write_text(f"#!/bin/sh\nread old new ref\nprintf '{message}\\n' \"$new\"\n")
+    hook.chmod(0o755)
+    bin_dir = _git_that_fails_after_pushing(tmp_path, show_output=True)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    result = start_operation(first / "ledger", FIRST, participant="agent-a")
+    assert result["ok"], result["reasons"]
+    assert result["claim"]["commit"] == git(remote, "rev-parse", "main") == git(first, "rev-parse", "HEAD")
+    assert load_json(op_path(first, "agent-a", FIRST))["status"] == "started"
+
+
+REFSPEC = "a" * 40 + ":refs/heads/main"
+
+
+@pytest.mark.parametrize(("status", "refusal"), [
+    (f"!\t{REFSPEC}\t[rejected] (fetch first)", "[rejected] (fetch first)"),
+    (f"!\t{REFSPEC}\t[remote rejected] (hook declined)", "[remote rejected] (hook declined)"),
+    (f"!\t{REFSPEC}\t[remote failure] (remote failed to report status)", None),
+    (f"!\t{REFSPEC}-old\t[rejected] (fetch first)", None),
+    (f" \t{REFSPEC}\t1111111..aaaaaaa", None),
+    (f"remote: !\t{REFSPEC}\t[rejected] (fetch first)", None),
+    ("", None),
+])
+def test_only_the_status_line_of_the_pushed_ref_is_a_refusal(status: str, refusal: str | None) -> None:
+    assert gitclaim._refusal(f"To origin\n{status}\nDone\n", REFSPEC) == refusal
 
 
 def test_a_push_that_lands_and_then_fails_is_recovered(
