@@ -163,17 +163,177 @@ def test_rollback_keeps_other_staged_work(two_clones: tuple[Path, Path, Path]) -
     assert git(second, "status", "--porcelain") == "A  draft.txt"
 
 
-def test_unreachable_remote_means_no(two_clones: tuple[Path, Path, Path], tmp_path: Path) -> None:
+def test_unreachable_remote_keeps_the_claim_and_says_no(
+    two_clones: tuple[Path, Path, Path], tmp_path: Path,
+) -> None:
+    """An unreachable remote cannot show whether the claim landed, so the claim stays local."""
     _, first, _ = two_clones
     git(first, "remote", "set-url", "origin", str(tmp_path / "missing.git"))
+    head = git(first, "rev-parse", "HEAD")
+    result = start_operation(first / "ledger", FIRST, participant="agent-a")
+    assert not result["ok"] and not result["checks"]["claim_pushed"]
+    reasons = " ".join(result["reasons"])
+    assert "failed (" in reasons and "remote outcome unknown" in reasons and "do not run or retry" in reasons
+    claim = git(first, "rev-parse", "HEAD")
+    assert claim != head and claim in reasons
+    assert load_json(op_path(first, "agent-a", FIRST))["status"] == "started"
+    assert not start_operation(first / "ledger", FIRST, participant="agent-a")["ok"]
+
+
+def test_git_that_cannot_start_rolls_back(
+    two_clones: tuple[Path, Path, Path], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _, first, _ = two_clones
     before = op_path(first, "agent-a", FIRST).read_bytes()
     head = git(first, "rev-parse", "HEAD")
+    real_git = gitclaim._git
+
+    def no_git_for_push(cwd: Path, *args: str, **kwargs: float) -> subprocess.CompletedProcess[str] | None:
+        return None if args[0] == "push" else real_git(cwd, *args, **kwargs)
+
+    monkeypatch.setattr(gitclaim, "_git", no_git_for_push)
     result = start_operation(first / "ledger", FIRST, participant="agent-a")
     assert not result["ok"]
     assert any(r.startswith("claim_pushed: could not push") for r in result["reasons"])
     assert op_path(first, "agent-a", FIRST).read_bytes() == before
     assert git(first, "rev-parse", "HEAD") == head
     assert git(first, "status", "--porcelain") == ""
+
+
+def test_a_push_the_server_refuses_rolls_back(two_clones: tuple[Path, Path, Path]) -> None:
+    """A pre-receive hook that refuses the push gives "[remote rejected]": the claim did not land."""
+    remote, first, _ = two_clones
+    hook = remote / "hooks" / "pre-receive"
+    hook.write_text("#!/bin/sh\necho 'branch is protected' >&2\nexit 1\n")
+    hook.chmod(0o755)
+    before = op_path(first, "agent-a", FIRST).read_bytes()
+    head = git(first, "rev-parse", "HEAD")
+    result = start_operation(first / "ledger", FIRST, participant="agent-a")
+    assert not result["ok"] and not result["checks"]["claim_pushed"]
+    reasons = " ".join(result["reasons"])
+    assert "remote outcome unknown" not in reasons
+    assert "refused the claim: [remote rejected] (pre-receive hook declined)" in reasons
+    assert op_path(first, "agent-a", FIRST).read_bytes() == before
+    assert git(first, "rev-parse", "HEAD") == head
+    assert git(first, "status", "--porcelain") == ""
+
+
+def _git_that_fails_after_pushing(tmp_path: Path, *, show_output: bool = False) -> Path:
+    """The wrapper from the report: it runs the real push, then fails as if the connection dropped."""
+    real = shutil.which("git")
+    assert real is not None
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    wrapper = bin_dir / "git"
+    wrapper.write_text(
+        "#!/bin/sh\n"
+        'for a in "$@"; do if [ "$a" = "push" ]; then\n'
+        f'  "{real}" "$@"{"" if show_output else " >/dev/null 2>&1"}\n'
+        '  echo "fatal: the remote end hung up unexpectedly" >&2; exit 128\n'
+        "fi; done\n"
+        f'exec "{real}" "$@"\n'
+    )
+    wrapper.chmod(0o755)
+    return bin_dir
+
+
+@pytest.mark.parametrize("message", [
+    "Reminder: fetch first before your next update.",
+    "Documentation: [remote rejected] means a policy refusal.",
+    "[rejected] non-fast-forward",
+    "!\\t%s:refs/heads/main\\t[rejected] (fetch first)",
+])
+def test_words_from_a_server_hook_are_not_a_refusal(
+    two_clones: tuple[Path, Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, message: str,
+) -> None:
+    """The server accepts the claim, its hook prints words from Git's refusals, then the push fails."""
+    remote, first, _ = two_clones
+    hook = remote / "hooks" / "post-receive"
+    hook.write_text(f"#!/bin/sh\nread old new ref\nprintf '{message}\\n' \"$new\"\n")
+    hook.chmod(0o755)
+    bin_dir = _git_that_fails_after_pushing(tmp_path, show_output=True)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    result = start_operation(first / "ledger", FIRST, participant="agent-a")
+    assert result["ok"], result["reasons"]
+    assert result["claim"]["commit"] == git(remote, "rev-parse", "main") == git(first, "rev-parse", "HEAD")
+    assert load_json(op_path(first, "agent-a", FIRST))["status"] == "started"
+
+
+REFSPEC = "a" * 40 + ":refs/heads/main"
+
+
+@pytest.mark.parametrize(("status", "refusal"), [
+    (f"!\t{REFSPEC}\t[rejected] (fetch first)", "[rejected] (fetch first)"),
+    (f"!\t{REFSPEC}\t[remote rejected] (hook declined)", "[remote rejected] (hook declined)"),
+    (f"!\t{REFSPEC}\t[remote failure] (remote failed to report status)", None),
+    (f"!\t{REFSPEC}-old\t[rejected] (fetch first)", None),
+    (f" \t{REFSPEC}\t1111111..aaaaaaa", None),
+    (f"remote: !\t{REFSPEC}\t[rejected] (fetch first)", None),
+    ("", None),
+])
+def test_only_the_status_line_of_the_pushed_ref_is_a_refusal(status: str, refusal: str | None) -> None:
+    assert gitclaim._refusal(f"To origin\n{status}\nDone\n", REFSPEC) == refusal
+
+
+def test_a_push_that_lands_and_then_fails_is_recovered(
+    two_clones: tuple[Path, Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    remote, first, _ = two_clones
+    target, problem = gitclaim.prepare(first, "origin")
+    assert target is not None, problem
+    path = op_path(first, "agent-a", FIRST)
+    path.write_text(path.read_text().replace('"ready"', '"started"'))
+    monkeypatch.setenv("PATH", f"{_git_that_fails_after_pushing(tmp_path)}{os.pathsep}{os.environ['PATH']}")
+    pushed = gitclaim.commit_and_push(target, path, f"coordledger: start {FIRST}")
+    assert not pushed.rollback_commit
+    assert pushed.retain_record and pushed.recovered and pushed.problem is None
+    assert pushed.commit == git(remote, "rev-parse", "main") == git(first, "rev-parse", "HEAD")
+
+
+def test_start_says_yes_when_the_failed_push_landed(
+    two_clones: tuple[Path, Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    remote, first, _ = two_clones
+    monkeypatch.setenv("PATH", f"{_git_that_fails_after_pushing(tmp_path)}{os.pathsep}{os.environ['PATH']}")
+    result = start_operation(first / "ledger", FIRST, participant="agent-a")
+    assert result["ok"], result["reasons"]
+    assert result["claim"]["commit"] == git(remote, "rev-parse", "main") == git(first, "rev-parse", "HEAD")
+    assert load_json(op_path(first, "agent-a", FIRST))["status"] == "started"
+
+
+@pytest.mark.parametrize("remote_tip", ["old_tip", "competing_tip"])
+def test_a_failed_push_rolls_back_only_when_it_cannot_land(
+    two_clones: tuple[Path, Path, Path], monkeypatch: pytest.MonkeyPatch, remote_tip: str,
+) -> None:
+    remote, first, second = two_clones
+    prior = git(first, "rev-parse", "HEAD")
+    original = op_path(first, "agent-a", FIRST).read_bytes()
+    real_git = gitclaim._git
+
+    def hang_up(cwd: Path, *args: str, **kwargs: float) -> subprocess.CompletedProcess[str] | None:
+        if args[0] == "push":
+            if remote_tip == "competing_tip":
+                git(second, "commit", "--allow-empty", "-m", "competing update")
+                git(second, "push", "origin", "main")
+            return subprocess.CompletedProcess(
+                list(args), 128, "", "fatal: the remote end hung up unexpectedly\n",
+            )
+        return real_git(cwd, *args, **kwargs)
+
+    monkeypatch.setattr(gitclaim, "_git", hang_up)
+    result = start_operation(first / "ledger", FIRST, participant="agent-a")
+    assert not result["ok"] and not result["checks"]["claim_pushed"]
+    reasons = " ".join(result["reasons"])
+    assert "failed (fatal: the remote end hung up unexpectedly)" in reasons
+    if remote_tip == "competing_tip":
+        assert "pull and run the gate again" in reasons
+        assert git(first, "rev-parse", "HEAD") == prior
+        assert op_path(first, "agent-a", FIRST).read_bytes() == original
+    else:
+        assert "remote outcome unknown" in reasons and "do not run or retry" in reasons
+        assert git(first, "rev-parse", "HEAD") != prior
+        assert git(remote, "rev-parse", "main") == prior
+        assert load_json(op_path(first, "agent-a", FIRST))["status"] == "started"
 
 
 def test_missing_remote_or_detached_head_means_no(two_clones: tuple[Path, Path, Path]) -> None:

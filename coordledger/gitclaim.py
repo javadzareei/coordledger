@@ -29,6 +29,8 @@ _SAFE_OPTIONS = (
 _LOCAL_TIMEOUT_S = 30
 PUSH_TIMEOUT_S = 60
 _RECONCILE_TIMEOUT_S = 10
+_REJECTED = "[rejected]"
+_REMOTE_REJECTED = "[remote rejected]"  # the server refused: a pre-receive hook, a protected branch
 _OID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 
 
@@ -140,9 +142,15 @@ def _known_tip(target: ClaimTarget, ref: str, sha: str) -> str | None:
     return fields[0]
 
 
-def _reconcile_timeout(target: ClaimTarget, rel: str, sha: str) -> ClaimResult:
+def _reconcile_unknown(target: ClaimTarget, rel: str, sha: str, what: str) -> ClaimResult:
+    """Find out from the push destination whether a push whose outcome is unknown landed.
+
+    ``what`` says how the push ended ("timed out", or "failed (<git's message>)"). A push
+    that times out, or fails for any reason other than a clear rejection, may still have
+    reached the server, for example when the connection drops after the server accepted it.
+    """
     ref = f"refs/heads/{target.branch}"
-    context = f"push to {target.remote}/{target.branch} timed out; claim {sha}"
+    context = f"push to {target.remote}/{target.branch} {what}; claim {sha}"
     recovery = (
         "local claim retained; do not run or retry the operation. "
         "Inspect this SHA on the exact push destination; cancel any abandoned active claim "
@@ -211,8 +219,25 @@ def _claim_commit(target: ClaimTarget, rel: str, message: str) -> str | None:
     return sha if ours else None
 
 
+def _refusal(porcelain: str, refspec: str) -> str | None:
+    """Return why the remote refused ``refspec``, or None if Git did not report a refusal.
+
+    ``porcelain`` is the standard output of ``git push --porcelain``, one line for each ref:
+    ``<flag> TAB <from>:<to> TAB <summary> (<reason>)``. Only the line for the pushed ref counts.
+    Hooks on the server can print any text to standard error, also after they accepted the push,
+    so words like "fetch first" there prove nothing. ``[remote failure]`` means that the server
+    never reported the result, so it is not a refusal either.
+    """
+    for line in porcelain.splitlines():
+        flag, _, rest = line.partition("\t")
+        pushed, _, summary = rest.partition("\t")
+        if flag == "!" and pushed == refspec and summary.startswith((_REJECTED, _REMOTE_REJECTED)):
+            return summary
+    return None
+
+
 def commit_and_push(target: ClaimTarget, path: Path, message: str) -> ClaimResult:
-    """Commit only ``path`` and push the exact claim, reconciling a timed-out push."""
+    """Commit only ``path`` and push the exact claim, reconciling a push whose outcome is unknown."""
     rel = os.path.relpath(path.resolve(), target.top.resolve())
     try:
         if not _ok(added := _git(target.top, "add", "--", rel)):
@@ -231,28 +256,35 @@ def commit_and_push(target: ClaimTarget, path: Path, message: str) -> ClaimResul
                     f"If this clone holds the commit {message!r}, undo it before the next push: "
                     f"commit {rel} as it is now",
         )
+    refspec = f"{sha}:refs/heads/{target.branch}"
     try:
         pushed = _git(
             target.top,
             "push", "--porcelain", "--no-verify", "--no-force", "--no-mirror", "--no-follow-tags",
-            target.remote, f"{sha}:refs/heads/{target.branch}", timeout=PUSH_TIMEOUT_S,
+            target.remote, refspec, timeout=PUSH_TIMEOUT_S,
         )
     except _Timeout:
-        return _reconcile_timeout(target, rel, sha)
+        return _reconcile_unknown(target, rel, sha, "timed out")
     if _ok(pushed):
         return ClaimResult(commit=sha, retain_record=True)
-    out = (pushed.stdout if pushed is not None else "") + (pushed.stderr if pushed is not None else "")
-    if "[rejected]" in out or "non-fast-forward" in out or "fetch first" in out:
+    if pushed is not None and (refusal := _refusal(pushed.stdout, refspec)) is not None:
+        problem = (
+            f"{target.remote} already has newer commits on {target.branch} (another clone may have "
+            "claimed first); pull and run the gate again"
+            if refusal.startswith(_REJECTED)
+            else f"{target.remote} refused the claim: {refusal}; if another clone claimed first, "
+                 "pull and run the gate again"
+        )
+        return ClaimResult(commit=sha, problem=problem, rollback_commit=True)
+    if pushed is None:
+        # git could not be started, so nothing reached the remote.
         return ClaimResult(
-            commit=sha,
-            problem=f"{target.remote} already has newer commits on {target.branch} (another clone may have "
-                    "claimed first); pull and run the gate again",
+            commit=sha, problem=f"could not push the claim to {target.remote}: {_detail(pushed)}",
             rollback_commit=True,
         )
-    return ClaimResult(
-        commit=sha,
-        problem=f"could not push the claim to {target.remote}: {_detail(pushed)}", rollback_commit=True,
-    )
+    # Any other failure (a dropped connection, a client-side error after the server accepted
+    # the pack, an unreachable remote) does not prove that the claim is missing on the remote.
+    return _reconcile_unknown(target, rel, sha, f"failed ({_detail(pushed)})")
 
 
 def undo_commit(target: ClaimTarget, path: Path, sha: str) -> str | None:
