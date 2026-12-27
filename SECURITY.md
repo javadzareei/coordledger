@@ -3,7 +3,26 @@
 ## Scope and security model
 
 `coordledger` is a local, offline coordination validator and fail-closed gate for JSON records
-stored in a Git repository. It makes no outbound network requests and runs no shell commands.
+stored in a Git repository. It never starts a shell itself: every external command is `git`, started
+directly with an argument list. Git may start other programs that your Git configuration names,
+such as clean filters or credential helpers, some of them through a shell. By default `coordledger`
+also makes no network requests:
+
+- **Network access happens only with claim pushes**, that is `coordledger start --push`, or any
+  `start` when the ledger sets `claim_push = true` (`coordledger init --claim-push`). The claim is
+  committed locally and sent with `git push` to the ledger's `claim_remote` (default `origin`). If
+  that push times out, or fails without a clear refusal from the remote, `coordledger` tries to find
+  out whether the claim arrived: if the push URL is unambiguous, it runs `git ls-remote` against it,
+  and `git fetch` from it if the branch tip it reports is a commit the clone does not have. If it
+  cannot tell, it reports the outcome as unknown and keeps the local claim.
+- **Local `git` calls**: heartbeats run `git rev-parse` and `git merge-base` to record `HEAD` and
+  check a heartbeat's commit against the clone's history, and claim pushes also run `git add`,
+  `git commit` and `git reset` on the claim record, `git update-ref` to drop a claim commit the
+  remote refused, and read-only calls that inspect the branch, the remote's URL and commits.
+  Heartbeat calls ignore system and global Git config, except your own `safe.directory` entries
+  (read only when Git refuses a clone that belongs to another account); claim-push calls run with
+  Git hooks, `core.fsmonitor`, commit signing and the `ext::` transport disabled. Outside a Git
+  clone, or without Git, the heartbeat check is skipped; a clone that Git cannot read fails it.
 
 ### Security boundaries to keep in mind
 
