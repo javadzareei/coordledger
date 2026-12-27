@@ -52,6 +52,7 @@ def test_read_commands_understand_the_linux_written_ledger(
             "2026-10-13T09:35:00+02:00",
         ]
     ) == 0
+    capsys.readouterr()
     assert main(["windows", "--ledger", str(EXAMPLE), "--from", "2026-10-13T00:00:00+02:00"]) == 0
     out = capsys.readouterr().out
     assert "agent-a-20261013-hard-reset" in out
@@ -71,3 +72,5 @@ def test_gate_outside_the_window_uses_the_offset_time(
             "2026-10-14T12:04:00+02:00",
         ]
     ) == 1
+    out = capsys.readouterr().out
+    assert "within_window" in out and "NO" in out
