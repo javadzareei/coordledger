@@ -30,6 +30,8 @@ Maintainer: [@javadzareei](https://github.com/javadzareei)
 - [@humammoin09-blip](https://github.com/humammoin09-blip)
   - [#72](https://github.com/javadzareei/coordledger/pull/72) test: add ConfigError message checks for coordledger.toml (\#71)
   - [#73](https://github.com/javadzareei/coordledger/pull/73) docs: add pre-release ledger CI workflow template (\#3)
+- [@BlackYuriJDU](https://github.com/BlackYuriJDU)
+  - [#81](https://github.com/javadzareei/coordledger/pull/81) Say when coordledger uses the network and which git calls it runs
 
 ## Issues and reviews
 
