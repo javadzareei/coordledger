@@ -88,6 +88,9 @@ They cannot satisfy the gate.
 A ledger written on one system can be read on the others. The tests read the example ledger, which was
 written on Linux and has times with a UTC offset, on all three.
 
+There is one exception. Windows reserves the names `con`, `prn`, `aux`, `nul`, `com1` to `com9` and `lpt1`
+to `lpt9`, also with an extension. A ledger with a participant of such a name cannot be checked out there.
+
 ## Quickstart
 
 ### 1. Inspect the bundled two-agent example ledger
