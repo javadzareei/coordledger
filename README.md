@@ -71,6 +71,19 @@ Before upgrading an existing ledger, have the actual reviewers and authorizer re
 with `ack` and `authorize`. Approval files without a plan digest remain readable for history.
 They cannot satisfy the gate.
 
+### Supported systems
+
+| System | Reading (`validate`, `gate`, `pending`, `windows`) | Writing (`init`, `announce`, `start`, ...) | CI |
+|---|---|---|---|
+| Linux | yes | yes | Python 3.11, 3.12, 3.13 |
+| macOS | yes | yes (`start` needs a local filesystem; it uses POSIX `flock`) | Python 3.11, 3.13 |
+| Windows | yes, including ledgers written on Linux, with offset times | partially: writes work, but `start` refuses with `start requires a local filesystem with POSIX flock`, because it needs a local process lock | Python 3.11, 3.13 |
+
+A ledger written on one system reads on every other one: the example ledger shipped in
+`examples/two-agent-ledger` was written on Linux, and the test suite reads it with offset times on
+every platform CI covers. What the readers do not show, they say so; the skipped tests on each
+system name their reason.
+
 ## Quickstart
 
 ### 1. Inspect the bundled two-agent example ledger
