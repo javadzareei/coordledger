@@ -73,4 +73,4 @@ def test_gate_outside_the_window_uses_the_offset_time(
         ]
     ) == 1
     out = capsys.readouterr().out
-    assert "within_window" in out and "NO" in out
+    assert "[ ] within_window" in out and "NO" in out

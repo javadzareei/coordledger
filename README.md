@@ -54,14 +54,16 @@ acknowledgments with optional conflict flags (`ack/<id>.<acker>.json`), human au
 ## Installation
 
 Requires Python 3.11 or newer. Run the install and quickstart commands from the root of a fresh
-clone in Bash. The examples need an IANA timezone database: Linux and macOS have one, and on Windows
-`pip` installs it with coordledger.
+clone in Bash. The examples need an IANA timezone database. On Windows `pip` installs it with
+coordledger. Some small Linux systems have none: install the system package `tzdata` there.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 ```
+
+In Bash on Windows, the second line is `source .venv/Scripts/activate`.
 
 For development (adds `pytest` and `ruff`):
 
