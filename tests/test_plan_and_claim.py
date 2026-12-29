@@ -84,7 +84,9 @@ def test_gate_requires_valid_other_operations(tmp_path: Path) -> None:
     assert not check_gate(tmp_path, FIRST, now=AT)["ok"]
 
 
-@pytest.mark.skipif(os.name != "posix", reason="atomic local starts require POSIX flock")
+@pytest.mark.skipif(
+    os.name != "posix", reason="start refuses on Windows: it requires a local filesystem with POSIX flock"
+)
 def test_start_claims_at_most_one_conflicting_operation(tmp_path: Path) -> None:
     init_ledger(tmp_path, ["agent-a", "agent-b"])
     now = datetime.now(UTC)

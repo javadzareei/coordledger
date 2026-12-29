@@ -34,14 +34,15 @@ It exits 1. Put `coordledger start` in front of a risky script or agent tool cal
 gate, claims the operation under a local lock, and refuses on anything missing, stale or corrupt.
 With the [hook for Claude Code](https://github.com/javadzareei/coordledger/blob/main/docs/HOOKS.md) (new in 0.5.0), the
 agent cannot forget it: risky commands are refused until their operation is started.
-No server, no lock daemon, Python 3.11+ standard library only: `pip install coordledger`.
+No server, no lock daemon, Python 3.11+ standard library only (on Windows also `tzdata`): `pip install coordledger`.
 
 Each participant writes only its own JSON files in a shared Git repository: heartbeats
 (`status/<participant>.json`), operation announcements (`ops/<owner>/<id>.json`), peer
 acknowledgments with optional conflict flags (`ack/<id>.<acker>.json`), human authorizations
 (`auth/<id>.json`), and post-operation evidence (`evidence/<id>.json`).
 
-- **Zero runtime dependencies**: Python 3.11+ standard library only.
+- **No runtime dependencies on Linux and macOS**: Python 3.11+ standard library only. Windows has no
+  timezone database of its own, so `pip` installs the `tzdata` package there.
 - **No central server or lock daemon**: plain JSON files in Git, auditable in pull requests.
 - **Per-writer paths**: separate files reduce conflicts between participants working in Git.
 - **Fail closed**: missing acks, missing human authorization, stale or failed heartbeats, clock
@@ -53,7 +54,8 @@ acknowledgments with optional conflict flags (`ack/<id>.<acker>.json`), human au
 ## Installation
 
 Requires Python 3.11 or newer. Run the install and quickstart commands from the root of a fresh
-clone in Bash. Install the system IANA timezone database to run the examples.
+clone in Bash. The examples need an IANA timezone database: Linux and macOS have one, and on Windows
+`pip` installs it with coordledger.
 
 ```bash
 python -m venv .venv
@@ -73,16 +75,16 @@ They cannot satisfy the gate.
 
 ### Supported systems
 
-| System | Reading (`validate`, `gate`, `pending`, `windows`) | Writing (`init`, `announce`, `start`, ...) | CI |
+| | Linux | macOS | Windows |
 |---|---|---|---|
-| Linux | yes | yes | Python 3.11, 3.12, 3.13 |
-| macOS | yes | yes (`start` needs a local filesystem; it uses POSIX `flock`) | Python 3.11, 3.13 |
-| Windows | yes, including ledgers written on Linux, with offset times | partially: writes work, but `start` refuses with `start requires a local filesystem with POSIX flock`, because it needs a local process lock | Python 3.11, 3.13 |
+| Read a ledger: `validate`, `review`, `gate`, `pending`, `windows` | yes | yes | yes |
+| Write records: `init`, `announce`, `ack`, `heartbeat`, ... | yes | yes | yes, but two writers at the same time are not kept apart |
+| Claim an operation or give it back: `start`, `release-stale` | yes | yes | no: `start requires a local filesystem with POSIX flock` |
+| Find abandoned claims: `stale` | by process and by age | by age only | by age only |
+| Tested with Python | 3.11, 3.12, 3.13 | 3.11, 3.13 (Intel) | 3.11, 3.13 |
 
-A ledger written on one system reads on every other one: the example ledger shipped in
-`examples/two-agent-ledger` was written on Linux, and the test suite reads it with offset times on
-every platform CI covers. What the readers do not show, they say so; the skipped tests on each
-system name their reason.
+A ledger written on one system can be read on the others. The tests read the example ledger, which was
+written on Linux and has times with a UTC offset, on all three.
 
 ## Quickstart
 

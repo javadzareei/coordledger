@@ -1,6 +1,6 @@
 # Design and Architecture
 
-`coordledger` is intentionally small, pure Python (3.11+ standard library only at runtime), and
+`coordledger` is intentionally small, pure Python (3.11+ standard library only at runtime, plus `tzdata` on Windows), and
 layered so that all decision logic can be audited and tested without mocking clocks, filesystems,
 or network calls.
 
