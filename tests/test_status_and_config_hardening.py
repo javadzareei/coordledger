@@ -96,7 +96,9 @@ def test_gate_says_no_for_operations_already_running(tmp_path: Path) -> None:
         assert result["checks"]["status_runnable"] is False
 
 
-@pytest.mark.skipif(os.name != "posix", reason="local starts require POSIX flock")
+@pytest.mark.skipif(
+    os.name != "posix", reason="start refuses on Windows: it requires a local filesystem with POSIX flock"
+)
 def test_claimed_operation_can_still_move_to_in_progress_and_done(tmp_path: Path) -> None:
     init_ledger(tmp_path, ["agent-a", "agent-b"])
     utc = (datetime.now(UTC) - timedelta(seconds=10)).isoformat()
@@ -155,8 +157,9 @@ def test_side_config_cannot_weaken_the_ledger(tmp_path: Path, values: dict[str, 
     side = _side_config(tmp_path, **values)
     with pytest.raises(ConfigError, match=message):
         check_gate(ledger, OP, now=AT, config_path=side)
-    with pytest.raises(ConfigError, match=message):
-        start_operation(ledger, OP, participant="agent-a", config_path=side)
+    if os.name == "posix":  # on Windows, start refuses before it reads a configuration
+        with pytest.raises(ConfigError, match=message):
+            start_operation(ledger, OP, participant="agent-a", config_path=side)
     assert main(["gate", OP, "--ledger", str(ledger), "--now", START, "--config", str(side)]) != 0
 
 

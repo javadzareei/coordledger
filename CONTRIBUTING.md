@@ -4,8 +4,9 @@ Thank you for your interest in contributing to `coordledger`.
 
 ## Guiding principles
 
-- **Zero runtime dependencies**: `coordledger` runs on Python 3.11+ using only the standard
-  library. Do not add third-party packages to `[project].dependencies` in `pyproject.toml`.
+- **No runtime dependencies**: `coordledger` runs on Python 3.11+ using only the standard
+  library. The one exception is `tzdata` on Windows, which has no timezone database of its own. Do not
+  add other third-party packages to `[project].dependencies` in `pyproject.toml`.
 - **Fail closed**: whenever input is missing, ambiguous, stale, or malformed, validation and the
   execution gate must fail rather than assume safety.
 - **English only**: all code, comments, docstrings, documentation, tests, commit messages, and

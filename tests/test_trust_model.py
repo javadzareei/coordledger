@@ -423,7 +423,9 @@ def test_every_git_call_refuses_transports(tmp_path: Path, monkeypatch: pytest.M
 def _lose_head_commit(ledger: Path) -> None:
     sha = head_commit(ledger)
     assert sha is not None
-    (ledger / ".git" / "objects" / sha[:2] / sha[2:]).unlink()
+    lost = ledger / ".git" / "objects" / sha[:2] / sha[2:]
+    lost.chmod(0o644)  # Git writes it read-only, and Windows does not delete such a file
+    lost.unlink()
 
 
 def _empty_branch_file(ledger: Path) -> None:

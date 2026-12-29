@@ -51,8 +51,8 @@ Identity = tuple[str | None, str | None]
 
 def probe_process(pid: int) -> str:
     """Say whether a process id exists in this namespace, without sending it a signal."""
-    if pid <= 0:
-        return "unknown"
+    if pid <= 0 or os.name != "posix":
+        return "unknown"  # on Windows, os.kill(pid, 0) sends Ctrl+C instead of asking
     try:
         os.kill(pid, 0)
     except ProcessLookupError:

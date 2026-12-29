@@ -10,11 +10,23 @@ permissions:
 
 jobs:
   python:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python-version: ["3.11", "3.12", "3.13"]
+        include:
+          # The oldest and the newest Python on the other systems. Intel macOS: GitHub reports
+          # capacity constraints for hosted arm64 macOS runners.
+          - os: macos-26-intel
+            python-version: "3.11"
+          - os: macos-26-intel
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.11"
+          - os: windows-latest
+            python-version: "3.13"
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -29,6 +41,7 @@ jobs:
       - name: Run test suite
         run: python -m pytest -q --cov=coordledger --cov-report=term
       - name: Run README quickstart commands
+        shell: bash
         run: |
           coordledger validate --ledger examples/two-agent-ledger
           coordledger pending agent-b --ledger examples/two-agent-ledger

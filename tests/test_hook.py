@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import shlex
 import sys
 import time
 from pathlib import Path
@@ -269,7 +271,7 @@ def test_the_answer_without_an_operation_names_the_usable_ones(tmp_path: Path) -
     (root / "ops" / "agent-a" / "agent-a-20261013-broken.json").write_text("{", encoding="utf-8")
     ready = ask(root, "./deploy.sh")
     assert ready.reasons[0].endswith(f"agent-a could use {OP}")
-    assert f"coordledger start {OP} --ledger {root} --as agent-a" in str(ready.next_step)
+    assert f"coordledger start {OP} --ledger {shlex.quote(str(root))} --as agent-a" in str(ready.next_step)
     assert str(ready.next_step).endswith(f"COORDLEDGER_OP={OP} as its first word")
 
     announce(root, "agent-a-20261013-z-started")
@@ -333,6 +335,9 @@ def test_a_started_operation_still_has_to_pass_the_gate(tmp_path: Path) -> None:
     assert not ask(root, command).allow
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="start refuses on Windows: it requires a local filesystem with POSIX flock"
+)
 def test_the_real_start_is_enough(tmp_path: Path) -> None:
     root = make_ledger(tmp_path)
     write_heartbeat(root, "agent-a")

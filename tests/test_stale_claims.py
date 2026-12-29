@@ -37,6 +37,14 @@ OP = "agent-a-20261013-deploy"
 HOST = "box-1"
 NOW = datetime.now(UTC).timestamp()
 
+needs_start = pytest.mark.skipif(
+    os.name != "posix", reason="start refuses on Windows: it requires a local filesystem with POSIX flock"
+)
+needs_process_check = pytest.mark.skipif(
+    None in holder_mod.local_identity(),
+    reason="only on Linux can coordledger tell whether the holding process runs; elsewhere age decides",
+)
+
 
 def _iso(epoch: float) -> str:
     return datetime.fromtimestamp(epoch, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -69,6 +77,7 @@ def dead_pid() -> int:
 # ---- what start records -------------------------------------------------------------------------
 
 
+@needs_start
 def test_start_records_holder_details(tmp_path: Path) -> None:
     op = claimed(tmp_path, pid=os.getpid())
     held = op["holder"]
@@ -82,6 +91,7 @@ def test_start_records_holder_details(tmp_path: Path) -> None:
     assert all(not errs for _, errs in validate_ledger(tmp_path))
 
 
+@needs_start
 def test_unnamed_holder_records_no_pid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(holder_mod.ENV_HOLDER_PID, raising=False)
     assert holder_mod.holder_pid() is None
@@ -95,6 +105,7 @@ def test_unnamed_holder_records_no_pid(tmp_path: Path, monkeypatch: pytest.Monke
         holder_mod.holder_pid()
 
 
+@needs_start
 def test_claim_from_a_shell_that_ended_is_not_stale(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # Coding agents run each command in a new shell; the parent of start ends at once.
     monkeypatch.delenv(holder_mod.ENV_HOLDER_PID, raising=False)
@@ -118,6 +129,7 @@ def test_claim_from_a_shell_that_ended_is_not_stale(tmp_path: Path, monkeypatch:
         release_stale(tmp_path, OP, by="ops-lead", participant="agent-a", now=after_window)
 
 
+@needs_start
 def test_bad_holder_env_refuses_the_claim(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(holder_mod.ENV_HOLDER_PID, "abc")
     with pytest.raises(LedgerOperationError):
@@ -125,6 +137,7 @@ def test_bad_holder_env_refuses_the_claim(tmp_path: Path, monkeypatch: pytest.Mo
     assert load_json(tmp_path / "ops" / "agent-a" / f"{OP}.json")["status"] == "ready"
 
 
+@needs_start
 def test_holder_is_validated_and_matches_the_schema(tmp_path: Path) -> None:
     op = claimed(tmp_path, pid=os.getpid())
     op["holder"]["boot_id"] = "ccaf0edb-bb7a-4bec-9726-581d0e07116c"
@@ -156,6 +169,7 @@ def test_holder_is_validated_and_matches_the_schema(tmp_path: Path) -> None:
     assert validate_operation(orphan)  # start_ticks without a pid
 
 
+@needs_start
 def test_holder_is_not_part_of_the_reviewed_plan_and_gate_is_unchanged(tmp_path: Path) -> None:
     op = claimed(tmp_path, pid=os.getpid(), shared=True)
     with_holder = check_gate(tmp_path, OP, participant="agent-a")
@@ -166,6 +180,7 @@ def test_holder_is_not_part_of_the_reviewed_plan_and_gate_is_unchanged(tmp_path:
     assert check_gate(tmp_path, OP, participant="agent-a") == with_holder
 
 
+@needs_start
 def test_pending_and_review_show_the_holder(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     op = claimed(tmp_path, pid=os.getpid(), shared=True)
     [item] = find_pending(tmp_path, "agent-b")
@@ -291,8 +306,10 @@ def test_unreadable_heartbeat_is_unknown_not_stale() -> None:
 
 
 def test_probe_and_start_ticks_on_this_host() -> None:
-    assert holder_mod.probe_process(os.getpid()) == "exists"
-    assert holder_mod.probe_process(dead_pid()) == "gone"
+    # Windows has no way to ask without a signal, so the answer there is "unknown".
+    known = os.name == "posix"
+    assert holder_mod.probe_process(os.getpid()) == ("exists" if known else "unknown")
+    assert holder_mod.probe_process(dead_pid()) == ("gone" if known else "unknown")
     if sys.platform.startswith("linux"):
         first = holder_mod.process_start_ticks(os.getpid())
         assert first is not None and first == holder_mod.process_start_ticks(os.getpid())
@@ -301,6 +318,7 @@ def test_probe_and_start_ticks_on_this_host() -> None:
 # ---- stale and release-stale on a ledger -----------------------------------------------------------
 
 
+@needs_process_check
 def test_stale_lists_only_provably_gone_claims(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     claimed(tmp_path, pid=os.getpid())
     [entry] = find_stale(tmp_path)
@@ -320,6 +338,7 @@ def test_stale_lists_only_provably_gone_claims(tmp_path: Path, capsys: pytest.Ca
     assert json.loads(capsys.readouterr().out)["claims"][0]["verdict"] == "stale"
 
 
+@needs_process_check
 def test_release_refuses_a_live_holder(tmp_path: Path) -> None:
     claimed(tmp_path, pid=os.getpid())
     with pytest.raises(LedgerOperationError, match="holder is live"):
@@ -336,6 +355,7 @@ def make_stale(root: Path) -> dict[str, Any]:
     return op
 
 
+@needs_process_check
 def test_release_refuses_when_the_state_changed(tmp_path: Path) -> None:
     op = make_stale(tmp_path)
     with pytest.raises(LedgerOperationError, match="another claim"):
@@ -352,6 +372,7 @@ def test_release_refuses_when_the_state_changed(tmp_path: Path) -> None:
         release_stale(tmp_path, OP, by="ops-lead", participant="agent-a", claim_id=op["holder"]["claim_id"])
 
 
+@needs_process_check
 def test_release_cancels_and_records_evidence(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     op = make_stale(tmp_path)
     code = main([
@@ -372,6 +393,7 @@ def test_release_cancels_and_records_evidence(tmp_path: Path, capsys: pytest.Cap
     assert main(["--ledger", str(tmp_path), "--as", "agent-a", "release-stale", OP, "--by", "x"]) == 1
 
 
+@needs_process_check
 def test_release_needs_by_and_a_valid_age(tmp_path: Path) -> None:
     make_stale(tmp_path)
     with pytest.raises(LedgerOperationError):

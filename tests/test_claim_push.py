@@ -28,8 +28,11 @@ from coordledger.check import parse_config
 from coordledger.cli import main
 
 pytestmark = [
-    pytest.mark.skipif(shutil.which("git") is None, reason="needs git"),
-    pytest.mark.skipif(os.name != "posix", reason="start requires POSIX flock"),
+    pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed"),
+    pytest.mark.skipif(
+        os.name != "posix",
+        reason="start refuses on Windows: it requires a local filesystem with POSIX flock",
+    ),
 ]
 
 FIRST = "agent-a-20261013-first"

@@ -659,7 +659,7 @@ def test_cli_handles_overflow_typeerror_and_oserror_cleanly(
     assert "error:" in err_st
 
     # (d) PermissionError on read-only status directory in heartbeat
-    if os.geteuid() != 0:
+    if os.name == "posix" and os.geteuid() != 0:  # Windows has no such directory permissions
         status_dir = ledger / "status"
         status_dir.chmod(0o555)
         try:
@@ -734,7 +734,7 @@ def test_validate_catches_unreadable_dirs_stray_files_self_acks_and_orphans(
     assert any("orphan" in e for e in results.get(f"auth/{ghost_id}.json", []))
 
     # Unreadable participant dir (chmod 000) must fail both validate_ledger and check_gate without crashing
-    if os.geteuid() != 0:
+    if os.name == "posix" and os.geteuid() != 0:  # Windows has no such directory permissions
         b_dir = ledger / "ops" / "agent-b"
         b_dir.chmod(0o000)
         try:

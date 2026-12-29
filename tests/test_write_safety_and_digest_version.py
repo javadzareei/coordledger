@@ -41,7 +41,9 @@ def announce(root: Path, **overrides: Any) -> dict[str, Any]:
     return announce_operation(root, "agent-a", op_id=FIRST, **options)[1]
 
 
-@pytest.mark.skipif(not ops_module._DIR_FD_WRITES, reason="needs dir_fd support")
+@pytest.mark.skipif(
+    not ops_module._DIR_FD_WRITES, reason="this system cannot open files relative to an open directory"
+)
 def test_parent_swapped_for_symlink_after_checks_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -101,7 +103,7 @@ def test_approvals_record_the_digest_version(tmp_path: Path) -> None:
     assert sum("unsupported plan digest version" in reason for reason in result["reasons"]) == 2
 
 
-@pytest.mark.skipif(os.name != "posix", reason="needs POSIX umask semantics")
+@pytest.mark.skipif(os.name != "posix", reason="Windows has no umask for file permissions")
 @pytest.mark.parametrize(
     ("mask", "expected_mode"),
     [(0o022, 0o644), (0o077, 0o600)],
@@ -116,7 +118,7 @@ def test_new_files_follow_umask(
     expected_mode: int,
 ) -> None:
     if use_dir_fd and not ops_module._DIR_FD_WRITES:
-        pytest.skip("needs dir_fd support")
+        pytest.skip("this system cannot open files relative to an open directory")
     previous_umask = os.umask(mask)
     try:
         monkeypatch.setattr(ops_module, "_DIR_FD_WRITES", use_dir_fd)
