@@ -817,6 +817,74 @@ def test_json_and_timestamp_strictness(tmp_path: Path) -> None:
     assert any("planned.local" in e for e in errs)
 
 
+def test_rfc3339_offset_minutes_range() -> None:
+    """Reject UTC offsets with minutes outside 00-59 and accept the valid boundary."""
+    assert parse_timestamp("2026-01-01T00:00:00+00:60") is None
+    assert parse_timestamp("2026-01-01T00:00:00-00:60") is None
+    assert parse_timestamp("2026-01-01T00:00:00+00:99") is None
+    assert parse_timestamp("2026-01-01T00:00:00+00:59") is not None
+    assert parse_timestamp("2026-01-01T00:00:00-00:59") is not None
+
+
+def test_validate_rejects_out_of_range_offset_minutes() -> None:
+    """planned.utc, planned.local, and created_at reject offset minutes of 60 or more."""
+    cfg = LedgerConfig(participants=("agent-a", "agent-b"))
+    base_op = {
+        "schema_version": 1,
+        "id": "agent-a-20261013-deploy",
+        "owner": "agent-a",
+        "kind": "deploy",
+        "title": "Deploy service",
+        "services": ["api"],
+        "impact_scope": "own_project",
+        "planned": {
+            "utc": "2026-10-13T07:30:00Z",
+            "window_s": 900,
+        },
+        "requires_ack_from": [],
+        "prerequisites": {},
+        "commit": "n/a",
+        "backup": {"ready": True},
+        "rollback": "Revert deploy",
+        "status": "ready",
+        "created_at": "2026-10-12T10:00:00Z",
+        "updated_at": "2026-10-12T10:00:00Z",
+    }
+
+    bad_utc = {
+        **base_op,
+        "planned": {"utc": "2026-01-01T00:00:00+00:60", "window_s": 900},
+    }
+    errs = validate_operation(bad_utc, config=cfg)
+    assert any("planned.utc" in e for e in errs), errs
+
+    # Europe/London is UTC+01:00 on 2026-10-13, so +00:60 would otherwise normalize to +01:00
+    # and match planned.utc.
+    bad_local = {
+        **base_op,
+        "planned": {
+            "utc": "2026-10-13T06:30:00Z",
+            "window_s": 900,
+            "local": "2026-10-13T07:30:00+00:60",
+            "timezone": "Europe/London",
+        },
+    }
+    errs = validate_operation(bad_local, config=cfg)
+    assert any("planned.local" in e for e in errs), errs
+
+    bad_created = {**base_op, "created_at": "2026-10-12T10:00:00+00:60"}
+    errs = validate_operation(bad_created, config=cfg)
+    assert any("created_at" in e for e in errs), errs
+
+
+def test_write_heartbeat_rejects_out_of_range_offset_minutes(tmp_path: Path) -> None:
+    """Heartbeat timestamps reject offset minutes of 60 or more."""
+    ledger = tmp_path / "ledger"
+    init_ledger(ledger, ["agent-a", "agent-b"])
+    with pytest.raises(LedgerOperationError, match="invalid heartbeat record"):
+        write_heartbeat(ledger, "agent-a", at="2026-01-01T00:00:00+00:60")
+
+
 def test_authorize_validates_op_and_concurrent_set_status_preserves_updates(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
