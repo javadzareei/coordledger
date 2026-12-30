@@ -872,6 +872,11 @@ def test_validate_rejects_out_of_range_offset_minutes() -> None:
     errs = validate_operation(bad_local, config=cfg)
     assert any("planned.local" in e for e in errs), errs
 
+    # planned.local may have offset seconds, +00:59:60 would normalize to +01:00 as well.
+    bad_local["planned"]["local"] = "2026-10-13T07:30:00+00:59:60"
+    errs = validate_operation(bad_local, config=cfg)
+    assert any("planned.local" in e for e in errs), errs
+
     bad_created = {**base_op, "created_at": "2026-10-12T10:00:00+00:60"}
     errs = validate_operation(bad_created, config=cfg)
     assert any("created_at" in e for e in errs), errs
