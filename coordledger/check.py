@@ -557,7 +557,8 @@ def load_config(ledger_root: str | Path, config_path: str | Path | None = None) 
                 raise ConfigError(f"symlink config not allowed inside ledger: {candidate.name}")
         if toml_path.is_file() and json_path.is_file():
             raise ConfigError(
-                f"both {toml_path.name} and {json_path.name} exist in {root}; keep only one or pass --config"
+                f"both {toml_path.name} and {json_path.name} exist in {root}; "
+                "keep only one, with or without --config"
             )
         if toml_path.is_file():
             path = toml_path

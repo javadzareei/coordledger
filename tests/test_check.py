@@ -401,12 +401,18 @@ canary_ok = true
     cfg_json = load_config(json_dir)
     assert cfg_json.participants == ("svc-1", "svc-2")
 
-    # Both TOML and JSON in same root raises ConfigError
+    # Both TOML and JSON in same root raises ConfigError. An explicit config must not be weaker
+    # than the ledger's own, and with two of those there is nothing to compare it with.
     (json_dir / "coordledger.toml").write_text(
-        'schema_version = 1\nparticipants = ["svc-1"]\n', encoding="utf-8"
+        'schema_version = 1\nparticipants = ["svc-1", "svc-2"]\n', encoding="utf-8"
     )
-    with pytest.raises(ConfigError):
-        load_config(json_dir)
+    side = tmp_path / "side.toml"
+    side.write_text('schema_version = 1\nparticipants = ["svc-1", "svc-2"]\n', encoding="utf-8")
+    for explicit in (None, side, json_dir / "coordledger.toml"):
+        with pytest.raises(ConfigError, match="keep only one, with or without --config$"):
+            load_config(json_dir, explicit)
+    (json_dir / "coordledger.json").unlink()
+    assert load_config(json_dir, side).participants == ("svc-1", "svc-2")
 
 
 def test_bundled_json_schemas_load_and_have_generic_ids() -> None:
