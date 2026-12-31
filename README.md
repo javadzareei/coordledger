@@ -42,7 +42,7 @@ acknowledgments with optional conflict flags (`ack/<id>.<acker>.json`), human au
 (`auth/<id>.json`), and post-operation evidence (`evidence/<id>.json`).
 
 - **No runtime dependencies on Linux and macOS**: Python 3.11+ standard library only. Windows has no
-  timezone database of its own, so `pip` installs the `tzdata` package there.
+  timezone database of its own, so the `tzdata` package is needed there.
 - **No central server or lock daemon**: plain JSON files in Git, auditable in pull requests.
 - **Per-writer paths**: separate files reduce conflicts between participants working in Git.
 - **Fail closed**: missing acks, missing human authorization, stale or failed heartbeats, clock
@@ -59,8 +59,9 @@ pip install coordledger
 
 Requires Python 3.11 or newer. [Step 2 of the quickstart](#2-run-a-complete-two-agent-workflow-from-scratch) runs in
 Bash without a clone. Step 1 reads an example ledger from this repository, so for that one run the commands below from
-the root of a fresh clone in Bash. The examples need an IANA timezone database. On Windows `pip` installs it with
-coordledger. Some small Linux systems have none: install the system package `tzdata` there.
+the root of a fresh clone in Bash. The examples need an IANA timezone database. Windows has none: run
+`pip install tzdata` there, which later releases do for you. Some small Linux systems have none either: install the
+system package `tzdata` there.
 
 ```bash
 python -m venv .venv
@@ -76,12 +77,15 @@ For development (adds `pytest` and `ruff`):
 python -m pip install -e ".[dev]"
 ```
 
-This page describes the code on the `main` branch. The latest release, 0.6.0, which `pip` installs, differs in three ways:
+This page describes the code on the `main` branch. The latest release, 0.6.0, which `pip` installs, differs in these ways:
 
-- On Windows it does not bring the timezone database: run `pip install coordledger tzdata` there.
+- On Windows it does not bring `tzdata`: run `pip install coordledger tzdata` there.
 - After a failed claim push, `start` checks the remote branch only when the push timed out. After any other failure it says NO
   and takes the local claim back, so look at the remote branch yourself before you try again.
 - Its tests ran on Linux only. The macOS and Windows test runs under [Supported systems](#supported-systems) came later.
+- It accepts a UTC offset whose minutes or seconds are 60 or more, such as `+00:60`. `main` refuses it, so correct such
+  times before you move to a newer version.
+- `main` lists `--now`, `--synced-at` and a changed `--max-sync-age-s` as waivers in the gate's answer, and 0.6.0 does not.
 
 Before upgrading an existing ledger, have the actual reviewers and authorizer renew old approvals
 with `ack` and `authorize`. Approval files without a plan digest remain readable for history.
