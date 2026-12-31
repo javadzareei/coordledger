@@ -76,6 +76,13 @@ For development (adds `pytest` and `ruff`):
 python -m pip install -e ".[dev]"
 ```
 
+This page describes the code on the `main` branch. The latest release, 0.6.0, which `pip` installs, differs in three ways:
+
+- On Windows it does not bring the timezone database: run `pip install coordledger tzdata` there.
+- After a failed claim push, `start` checks the remote branch only when the push timed out. After any other failure it says NO
+  and takes the local claim back, so look at the remote branch yourself before you try again.
+- Its tests ran on Linux only. The macOS and Windows test runs under [Supported systems](#supported-systems) came later.
+
 Before upgrading an existing ledger, have the actual reviewers and authorizer renew old approvals
 with `ack` and `authorize`. Approval files without a plan digest remain readable for history.
 They cannot satisfy the gate.
@@ -415,7 +422,7 @@ smoke_test = "pass"
   The heartbeat or `--synced-at` timestamp is ahead of `--now` (clock skew). Check host NTP sync
   or pass matching UTC timestamps.
 - **`error: both coordledger.toml and coordledger.json exist`**:
-  Keep only one configuration file in the ledger root, or pass `--config <path>` explicitly.
+  Keep only one configuration file in the ledger root. `--config <path>` does not get around this error.
 - **`FAIL ops/<owner>/<id>.json: owner ... does not match directory`**:
   An operation's `"owner"` field must match its parent directory under `ops/`, and its `"id"` must
   match the JSON filename stem.
@@ -455,13 +462,15 @@ See [SECURITY.md](https://github.com/javadzareei/coordledger/blob/main/SECURITY.
 New here? Pick an issue nobody is working on yet:
 
 - [Good first issues nobody has opened a pull request for yet](https://github.com/javadzareei/coordledger/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22%20-linked%3Apr).
-  Each one names the code to change and how to check the result.
+  If one doesn't say which code to change or how to check the result, ask in a comment.
 - [Help wanted](https://github.com/javadzareei/coordledger/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22%20-linked%3Apr): larger tasks. Please comment with your plan before
   you start.
 
 Comment on the issue before you start so two people don't work on the same change. See
 [CONTRIBUTING.md](https://github.com/javadzareei/coordledger/blob/main/CONTRIBUTING.md) for setup and
-checks. Every merged pull request is credited to its author in the GitHub release notes.
+checks. Contributors are credited in
+[CONTRIBUTORS.md](https://github.com/javadzareei/coordledger/blob/main/CONTRIBUTORS.md) and, since 0.2.1, in the GitHub
+release notes.
 
 ## AI use
 
