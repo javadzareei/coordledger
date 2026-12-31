@@ -185,7 +185,11 @@ reports `sync_ok: false`, the gate still fails `sync_healthy`.
     overlap. An operation that is still active after its planned window has not ended, so its
     window counts as open until now: it keeps blocking until its owner sets its status to `done`,
     `failed` or `cancelled`. An unreadable window on either operation also blocks. This is the
-    same rule `validate` applies to two active operations.
+    same rule `validate` applies to two active operations. With `compare_shared_services = true`
+    in the ledger config, a shared operation conflicts only when both operations name the same
+    `services` entry, and the reason names that service; an operation with an empty or missing
+    `services` list still conflicts with everything. The setting is off by default and `--config`
+    cannot turn it on when the ledger's own config leaves it off.
 
 ## Participant isolation
 
