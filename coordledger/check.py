@@ -1106,10 +1106,14 @@ def _shared_pair_conflict(
     if config is not None and config.compare_shared_services:
         services_a = op_a.get("services")
         services_b = op_b.get("services")
-        listed_a = services_a if isinstance(services_a, list) and services_a else []
-        listed_b = services_b if isinstance(services_b, list) and services_b else []
-        if listed_a and listed_b:
-            common = sorted({s for s in listed_a if isinstance(s, str) and s in listed_b})
+        # Only non-blank string entries name a service; a blank name names nothing, so a
+        # side left without any named service falls through to the fail-closed answer.
+        listed_a = services_a if isinstance(services_a, list) else []
+        listed_b = services_b if isinstance(services_b, list) else []
+        named_a = [s for s in listed_a if isinstance(s, str) and s.strip()]
+        named_b = [s for s in listed_b if isinstance(s, str) and s.strip()]
+        if named_a and named_b:
+            common = sorted({s for s in named_a if s in named_b})
             if not common:
                 return (False, None)
             return (True, common[0])

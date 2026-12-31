@@ -136,8 +136,8 @@ def test_different_services_do_not_stop() -> None:
     assert _shared_pair_conflict(_op(["web"]), _op(["db"], "y"), NOW, _config(True)) == (False, None)
 
 
-@pytest.mark.parametrize("services_a", [None, []])
-@pytest.mark.parametrize("services_b", [None, [], ["db"]])
+@pytest.mark.parametrize("services_a", [None, [], [""], ["  "]])
+@pytest.mark.parametrize("services_b", [None, [], ["db"], [""]])
 def test_empty_or_missing_services_stop_everything(services_a, services_b) -> None:
     assert _shared_pair_conflict(_op(services_a), _op(services_b, "y"), NOW, _config(True))[0] is True
 
@@ -175,6 +175,14 @@ def test_gate_stops_only_on_the_same_service(tmp_path) -> None:
 
 def test_gate_still_stops_when_one_side_has_no_services(tmp_path) -> None:
     ledger, op_a, _op_b = _ledger_with_pair(tmp_path, ["web"], [], compare=True, active="b")
+    blocked = check_gate(ledger, op_a, now=NOW, synced_at=NOW)
+    assert not blocked["ok"], blocked["reasons"]
+
+
+@pytest.mark.parametrize("blank", ["", "  "])
+def test_gate_still_stops_when_a_service_name_is_blank(tmp_path, blank) -> None:
+    # A blank name names no service, so the pair must stop everything (fail closed).
+    ledger, op_a, _op_b = _ledger_with_pair(tmp_path, [blank], ["api"], compare=True, active="b")
     blocked = check_gate(ledger, op_a, now=NOW, synced_at=NOW)
     assert not blocked["ok"], blocked["reasons"]
 
