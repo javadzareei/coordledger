@@ -10,7 +10,7 @@ built on JSON files in Git.**
 
 ![Terminal recording: coordledger's gate answers NO for agent-a's deploy and lists the three unmet checks](https://raw.githubusercontent.com/javadzareei/coordledger/main/docs/demo/quickstart.gif)
 
-<sub>A real run of the offline quick start on the repository's synthetic example data. To redraw it after a change, run `vhs docs/demo/quickstart.tape` from the repository root ([VHS](https://github.com/charmbracelet/vhs)).</sub>
+<sub>A real run of the offline quick start, on made-up data.</sub>
 
 It helps cooperating agents avoid stepping on each other. It is not access control: anyone who can
 write to the ledger can change what the gate sees.
@@ -42,7 +42,7 @@ acknowledgments with optional conflict flags (`ack/<id>.<acker>.json`), human au
 (`auth/<id>.json`), and post-operation evidence (`evidence/<id>.json`).
 
 - **No runtime dependencies on Linux and macOS**: Python 3.11+ standard library only. Windows has no
-  timezone database of its own, so `pip` installs the `tzdata` package there.
+  timezone database of its own, so the `tzdata` package is needed there.
 - **No central server or lock daemon**: plain JSON files in Git, auditable in pull requests.
 - **Per-writer paths**: separate files reduce conflicts between participants working in Git.
 - **Fail closed**: missing acks, missing human authorization, stale or failed heartbeats, clock
@@ -53,9 +53,15 @@ acknowledgments with optional conflict flags (`ack/<id>.<acker>.json`), human au
 
 ## Installation
 
-Requires Python 3.11 or newer. Run the install and quickstart commands from the root of a fresh
-clone in Bash. The examples need an IANA timezone database. On Windows `pip` installs it with
-coordledger. Some small Linux systems have none: install the system package `tzdata` there.
+```bash
+pip install coordledger
+```
+
+Requires Python 3.11 or newer. [Step 2 of the quickstart](#2-run-a-complete-two-agent-workflow-from-scratch) runs in
+Bash without a clone. Step 1 reads an example ledger from this repository, so for that one run the commands below from
+the root of a fresh clone in Bash. The examples need an IANA timezone database. Windows has none: run
+`pip install tzdata` there, which later releases do for you. Some small Linux systems have none either: install the
+system package `tzdata` there.
 
 ```bash
 python -m venv .venv
@@ -70,6 +76,16 @@ For development (adds `pytest` and `ruff`):
 ```bash
 python -m pip install -e ".[dev]"
 ```
+
+This page describes the code on the `main` branch. The latest release, 0.6.0, which `pip` installs, differs in these ways:
+
+- On Windows it does not bring `tzdata`: run `pip install coordledger tzdata` there.
+- After a failed claim push, `start` checks the remote branch only when the push timed out. After any other failure it says NO
+  and takes the local claim back, so look at the remote branch yourself before you try again.
+- Its tests ran on Linux only. The macOS and Windows test runs under [Supported systems](#supported-systems) came later.
+- It accepts a UTC offset whose minutes or seconds are 60 or more, such as `+00:60`. `main` refuses it, so correct such
+  times before you move to a newer version.
+- `main` lists `--now`, `--synced-at` and a changed `--max-sync-age-s` as waivers in the gate's answer, and 0.6.0 does not.
 
 Before upgrading an existing ledger, have the actual reviewers and authorizer renew old approvals
 with `ack` and `authorize`. Approval files without a plan digest remain readable for history.
@@ -410,7 +426,7 @@ smoke_test = "pass"
   The heartbeat or `--synced-at` timestamp is ahead of `--now` (clock skew). Check host NTP sync
   or pass matching UTC timestamps.
 - **`error: both coordledger.toml and coordledger.json exist`**:
-  Keep only one configuration file in the ledger root, or pass `--config <path>` explicitly.
+  Keep only one configuration file in the ledger root. `--config <path>` does not get around this error.
 - **`FAIL ops/<owner>/<id>.json: owner ... does not match directory`**:
   An operation's `"owner"` field must match its parent directory under `ops/`, and its `"id"` must
   match the JSON filename stem.
@@ -450,13 +466,15 @@ See [SECURITY.md](https://github.com/javadzareei/coordledger/blob/main/SECURITY.
 New here? Pick an issue nobody is working on yet:
 
 - [Good first issues nobody has opened a pull request for yet](https://github.com/javadzareei/coordledger/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22%20-linked%3Apr).
-  Each one names the code to change and how to check the result.
+  If one doesn't say which code to change or how to check the result, ask in a comment.
 - [Help wanted](https://github.com/javadzareei/coordledger/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22%20-linked%3Apr): larger tasks. Please comment with your plan before
   you start.
 
 Comment on the issue before you start so two people don't work on the same change. See
 [CONTRIBUTING.md](https://github.com/javadzareei/coordledger/blob/main/CONTRIBUTING.md) for setup and
-checks. Every merged pull request is credited to its author in the GitHub release notes.
+checks. Contributors are credited in
+[CONTRIBUTORS.md](https://github.com/javadzareei/coordledger/blob/main/CONTRIBUTORS.md) and, since 0.2.1, in the GitHub
+release notes.
 
 ## AI use
 
