@@ -10,7 +10,7 @@ built on JSON files in Git.**
 
 ![Terminal recording: coordledger's gate answers NO for agent-a's deploy and lists the three unmet checks](https://raw.githubusercontent.com/javadzareei/coordledger/main/docs/demo/quickstart.gif)
 
-<sub>A real run of the offline quick start on the repository's synthetic example data. To redraw it after a change, run `vhs docs/demo/quickstart.tape` from the repository root ([VHS](https://github.com/charmbracelet/vhs)).</sub>
+<sub>A real run of the offline quick start, on made-up data.</sub>
 
 It helps cooperating agents avoid stepping on each other. It is not access control: anyone who can
 write to the ledger can change what the gate sees.
@@ -53,8 +53,13 @@ acknowledgments with optional conflict flags (`ack/<id>.<acker>.json`), human au
 
 ## Installation
 
-Requires Python 3.11 or newer. Run the install and quickstart commands from the root of a fresh
-clone in Bash. The examples need an IANA timezone database. On Windows `pip` installs it with
+```bash
+pip install coordledger
+```
+
+Requires Python 3.11 or newer. [Step 2 of the quickstart](#2-run-a-complete-two-agent-workflow-from-scratch) needs
+nothing else. Step 1 reads an example ledger from this repository, so for that one run the commands below from the root
+of a fresh clone in Bash. The examples need an IANA timezone database. On Windows `pip` installs it with
 coordledger. Some small Linux systems have none: install the system package `tzdata` there.
 
 ```bash
