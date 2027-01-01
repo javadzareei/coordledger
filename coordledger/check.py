@@ -1080,6 +1080,20 @@ def _shared_windows_overlap(op_a: dict[str, Any], op_b: dict[str, Any], now: flo
     return win_a[0] <= end_b and win_b[0] <= end_a
 
 
+def _same_owner_windows_overlap(op_a: dict[str, Any], op_b: dict[str, Any], now: float) -> bool:
+    """Tell whether two operations of the same owner overlap in time.
+
+    Informational only: the gate never blocks two operations of one owner, so an unreadable
+    window here means "no note", not "fail closed".
+    """
+    win_a, win_b = _planned_window(op_a), _planned_window(op_b)
+    if win_a is None or win_b is None:
+        return False
+    end_a = now if _is_overrunning(op_a, now) else win_a[1]
+    end_b = now if _is_overrunning(op_b, now) else win_b[1]
+    return win_a[0] <= end_b and win_b[0] <= end_a
+
+
 def _record_check(checks: dict[str, bool], name: str, ok: bool) -> None:
     if name in checks:
         raise ValueError(f"duplicate check name: {name}")
@@ -1302,6 +1316,7 @@ def evaluate_gate(
     if invalid_op_errors:
         check("ops_valid", False, "; ".join(invalid_op_errors))
 
+    same_owner_active: list[dict[str, Any]] = []
     if other_ops is not None:
         declared, op_cw_ok = _extract_conflicts_with(op)
         active_conflicts: list[str] = []
@@ -1326,6 +1341,16 @@ def evaluate_gate(
             if not isinstance(other_id, str):
                 conflict_errors.append("in_progress operation has missing or invalid id")
                 continue
+            if other.get("owner") == op_owner and _same_owner_windows_overlap(op, other, now):
+                planned = other.get("planned")
+                same_owner_active.append(
+                    {
+                        "id": other_id,
+                        "status": other_status,
+                        "planned_utc": planned.get("utc"),
+                        "window_s": planned.get("window_s"),
+                    }
+                )
             other_declared, other_cw_ok = _extract_conflicts_with(other)
             if not other_cw_ok:
                 conflict_errors.append(
@@ -1377,6 +1402,8 @@ def evaluate_gate(
         "checks": checks,
         "reasons": reasons,
     }
+    if same_owner_active:
+        result["same_owner_active"] = sorted(same_owner_active, key=lambda n: n["id"])
     if waivers:
         result["waivers"] = waivers
     return result

@@ -186,6 +186,12 @@ reports `sync_ok: false`, the gate still fails `sync_healthy`.
     window counts as open until now: it keeps blocking until its owner sets its status to `done`,
     `failed` or `cancelled`. An unreadable window on either operation also blocks. This is the
     same rule `validate` applies to two active operations.
+14. **Same owner, two active operations (`same_owner_active`)**: the gate never blocks an
+    operation because the same owner has another one, but it says so: while another operation
+    of the same owner is `started` or `in_progress` in an overlapping planned window, the
+    answer carries a `same_owner_active` note that names that operation and its window. The
+    answer and the exit code stay as they are. Because nothing stops two sessions that share
+    one name from touching the same service at once, one name per session is the safe way.
 
 ## Participant isolation
 

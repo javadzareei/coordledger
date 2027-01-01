@@ -795,6 +795,11 @@ def _cmd_gate(args: argparse.Namespace) -> int:
             print(f"  ! {waiver}")
         for warning in result.get("warnings", []):
             print(f"  warning: {warning}")
+        for note in result.get("same_owner_active", []):
+            print(
+                f"  note: same owner also has {note['id']} active ({note['status']}); "
+                f"planned {note['planned_utc']} +{note['window_s']}s"
+            )
     return 0 if result["ok"] else 1
 
 
