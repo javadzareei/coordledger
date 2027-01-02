@@ -134,6 +134,7 @@ _CONFIG_FIELDS = frozenset(
         "claim_push",
         "claim_remote",
         "guard",
+        "compare_shared_services",
     }
 )
 _GUARD_FIELDS = frozenset({"kind", "pattern"})
@@ -189,6 +190,7 @@ class LedgerConfig:
     claim_push: bool = False
     claim_remote: str = "origin"
     guards: tuple[Guard, ...] = ()
+    compare_shared_services: bool = False
 
     def __post_init__(self) -> None:
         if self.ack_policy not in ("all", "listed"):
@@ -197,6 +199,8 @@ class LedgerConfig:
             raise ConfigError("claim_push must be true or false")
         if not isinstance(self.claim_remote, str) or not _REMOTE_RE.fullmatch(self.claim_remote):
             raise ConfigError(f"claim_remote must be a Git remote name, got {self.claim_remote!r}")
+        if not isinstance(self.compare_shared_services, bool):
+            raise ConfigError("compare_shared_services must be true or false")
         if not self.participants:
             raise ConfigError("participants must be a non-empty sequence")
         seen: set[str] = set()
@@ -538,6 +542,7 @@ def parse_config(raw: Any) -> LedgerConfig:
         ack_policy=raw.get("ack_policy", "all"),
         claim_push=raw.get("claim_push", False),
         claim_remote=raw.get("claim_remote", "origin"),
+        compare_shared_services=raw.get("compare_shared_services", False),
         guards=_parse_guards(raw.get("guard", [])),
     )
 
@@ -637,6 +642,10 @@ def config_weakens(ledger: LedgerConfig, other: LedgerConfig) -> list[str]:
         problems.append("turns off claim_push")
     elif ledger.claim_push and other.claim_remote != ledger.claim_remote:
         problems.append(f"changes claim_remote from {ledger.claim_remote} to {other.claim_remote}")
+    if other.compare_shared_services and not ledger.compare_shared_services:
+        # With the comparison on, a shared operation conflicts only on the services both name,
+        # so the gate can pass where the ledger's own config would refuse.
+        problems.append("turns on compare_shared_services")
     for number, guard in enumerate(ledger.guards, start=1):
         if guard not in other.guards:
             problems.append(f"drops or changes guard {number} ({guard.kind})")
@@ -1080,6 +1089,41 @@ def _shared_windows_overlap(op_a: dict[str, Any], op_b: dict[str, Any], now: flo
     return win_a[0] <= end_b and win_b[0] <= end_a
 
 
+def _shared_pair_conflict(
+    op_a: dict[str, Any],
+    op_b: dict[str, Any],
+    now: float,
+    config: LedgerConfig | None = None,
+) -> tuple[bool, str | None]:
+    """Decide whether two operations, at least one with ``shared`` impact, may run together.
+
+    Returns ``(conflict, service)``. ``service`` names the service both operations list when the
+    comparison is on and the conflict comes from it, else ``None``. Without the setting, or when
+    either operation has an empty or missing ``services`` list, a shared operation stops
+    everything in the window (fail closed).
+    """
+    if not _shared_windows_overlap(op_a, op_b, now):
+        return (False, None)
+    if config is not None and config.compare_shared_services:
+        services_a = op_a.get("services")
+        services_b = op_b.get("services")
+        # Only non-blank string entries name a service; a blank name names nothing, so a
+        # side left without any named service falls through to the fail-closed answer.
+        listed_a = services_a if isinstance(services_a, list) else []
+        listed_b = services_b if isinstance(services_b, list) else []
+        named_a = [s.strip() for s in listed_a if isinstance(s, str) and s.strip()]
+        named_b = [s.strip() for s in listed_b if isinstance(s, str) and s.strip()]
+        if named_a and named_b:
+            # Names are compared without surrounding blanks and without upper or lower case:
+            # "api", "api " and "API" are the same service.
+            keys_b = {t.casefold() for t in named_b}
+            common = sorted({s for s in named_a if s.casefold() in keys_b})
+            if not common:
+                return (False, None)
+            return (True, common[0])
+    return (True, None)
+
+
 def _same_owner_windows_overlap(op_a: dict[str, Any], op_b: dict[str, Any], now: float) -> bool:
     """Tell whether two operations of the same owner overlap in time.
 
@@ -1362,14 +1406,15 @@ def evaluate_gate(
             elif (
                 other.get("owner") != op_owner
                 and "shared" in (op.get("impact_scope"), other.get("impact_scope"))
-                and _shared_windows_overlap(op, other, now)
             ):
-                # Nobody declared a conflict, but another participant is already running an
-                # operation and one of the two has shared impact. Block when the windows overlap.
-                # This is the same rule ``validate`` applies to two active operations.
-                shared_overlaps.append(other_id)
-                if _is_overrunning(other, now):
-                    overrunning.append(f"{other_id} (owner {other.get('owner')})")
+                conflict, service = _shared_pair_conflict(op, other, now, config)
+                if conflict:
+                    # Nobody declared a conflict, but another participant is already running an
+                    # operation and one of the two has shared impact. Block when the windows
+                    # overlap (and, with compare_shared_services, on the same service).
+                    shared_overlaps.append(f"{other_id} (service {service})" if service else other_id)
+                    if _is_overrunning(other, now):
+                        overrunning.append(f"{other_id} (owner {other.get('owner')})")
         if declared or active_conflicts or conflict_errors:
             details: list[str] = []
             if active_conflicts:

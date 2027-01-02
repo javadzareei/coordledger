@@ -342,6 +342,7 @@ kinds = ["deploy", "service_restart", "net_test", "recovery", "hard_reset", "oth
 require_auth_kinds = ["hard_reset"]
 claim_push = false                       # true: `start` commits and pushes its claim
 claim_remote = "origin"                  # remote that claims are pushed to
+compare_shared_services = false          # true: a shared operation stops only work on the services both operations name
 
 [prerequisites.hard_reset]
 backup_verified = "pass"
@@ -371,7 +372,12 @@ smoke_test = "pass"
 - **Overlapping shared work:** while another participant's operation is `started` or `in_progress`
   in an overlapping window, and either that operation or this one is shared-impact, the gate says
   no, even if nobody declared a conflict. An operation that takes longer than planned keeps
-  blocking until its owner sets its status to `done`, `failed` or `cancelled`.
+  blocking until its owner sets its status to `done`, `failed` or `cancelled`. With
+  `compare_shared_services = true` in the ledger config, the rule narrows: a shared operation
+  stops only work that names the same `services` entry, and an operation with an empty or missing
+  `services` list still stops everything. Turn it on only when every writer names its services
+  honestly and completely; the setting is off by default, and an explicit `--config` may not
+  turn it on when the ledger's own config leaves it off.
 - **Timezones**: `planned.utc` is always required (strict RFC 3339 with explicit offset). Optional
   `planned.local` must agree with that instant in its IANA `planned.timezone`. Announce stores
   the derived local time with its offset, including the correct side of a daylight-saving fold.

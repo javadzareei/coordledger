@@ -24,7 +24,7 @@ from coordledger.check import (
     _is_overrunning,
     _planned_window,
     _required_ackers,
-    _shared_windows_overlap,
+    _shared_pair_conflict,
     evaluate_gate,
     load_config,
     load_json,
@@ -652,7 +652,7 @@ def validate_ledger(
         stem: owner for owner, stem, _ in entries
         if f"ops/{owner}/{stem}.json" not in invalid
     }
-    _report_active_overlaps(entries, invalid, results, time.time() if now is None else now)
+    _report_active_overlaps(entries, invalid, results, time.time() if now is None else now, cfg)
 
     def _iter_flat_dir(dirname: str) -> list[tuple[str, Path]]:
         subdir = root / dirname
@@ -789,14 +789,17 @@ def _report_active_overlaps(
     invalid: set[str],
     results: list[tuple[str, list[str]]],
     now: float,
+    config: LedgerConfig | None = None,
 ) -> None:
     """Flag pairs of active operations by different owners that should not run together.
 
     ``start`` claims an operation under a lock on the local machine only, so two clones can each
     start an operation before either one is pushed. Once both records reach the shared ledger,
     this check reports the pair: a declared ``conflicts_with`` in either direction, or a
-    ``shared`` operation whose window overlaps the other's (or cannot be read). The window of an
-    active operation stays open until ``now`` when it runs longer than planned.
+    ``shared`` operation whose window overlaps the other's (or cannot be read). With
+    ``compare_shared_services`` on, a shared operation stops only work on a service that both
+    operations name. The window of an active operation stays open until ``now`` when it runs
+    longer than planned.
     """
     errors_by_rel = {rel: errs for rel, errs in results}
     active = [
@@ -813,12 +816,18 @@ def _report_active_overlaps(
             if op_b.get("id") in declared_a or op_a.get("id") in declared_b:
                 why = "declared as conflicting"
             elif "shared" in (op_a.get("impact_scope"), op_b.get("impact_scope")):
-                if not _shared_windows_overlap(op_a, op_b, now):
+                conflict, service = _shared_pair_conflict(op_a, op_b, now, config)
+                if not conflict:
                     continue
-                why = "shared impact with overlapping planned windows"
+                why = (
+                    f"shared impact on service {service} with overlapping planned windows"
+                    if service
+                    else "shared impact with overlapping planned windows"
+                )
                 overrunning = [rel for rel, op in ((rel_a, op_a), (rel_b, op_b)) if _is_overrunning(op, now)]
                 if overrunning:
-                    why = f"shared impact; past its planned window: {', '.join(overrunning)}"
+                    prefix = f"shared impact on service {service}; " if service else "shared impact; "
+                    why = f"{prefix}past its planned window: {', '.join(overrunning)}"
             else:
                 continue
             for rel, other in ((rel_a, rel_b), (rel_b, rel_a)):
@@ -1049,7 +1058,8 @@ def list_windows(
                 continue
             if "shared" not in (op_a.get("impact_scope"), op_b.get("impact_scope")):
                 continue
-            if _shared_windows_overlap(op_a, op_b, when):
+            conflict, _service = _shared_pair_conflict(op_a, op_b, when, cfg)
+            if conflict:
                 overlaps[op_a["id"]].append(op_b["id"])
                 overlaps[op_b["id"]].append(op_a["id"])
 
