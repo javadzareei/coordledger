@@ -562,7 +562,8 @@ def load_config(ledger_root: str | Path, config_path: str | Path | None = None) 
                 raise ConfigError(f"symlink config not allowed inside ledger: {candidate.name}")
         if toml_path.is_file() and json_path.is_file():
             raise ConfigError(
-                f"both {toml_path.name} and {json_path.name} exist in {root}; keep only one or pass --config"
+                f"both {toml_path.name} and {json_path.name} exist in {root}; "
+                "keep only one, with or without --config"
             )
         if toml_path.is_file():
             path = toml_path
@@ -1110,14 +1111,31 @@ def _shared_pair_conflict(
         # side left without any named service falls through to the fail-closed answer.
         listed_a = services_a if isinstance(services_a, list) else []
         listed_b = services_b if isinstance(services_b, list) else []
-        named_a = [s for s in listed_a if isinstance(s, str) and s.strip()]
-        named_b = [s for s in listed_b if isinstance(s, str) and s.strip()]
+        named_a = [s.strip() for s in listed_a if isinstance(s, str) and s.strip()]
+        named_b = [s.strip() for s in listed_b if isinstance(s, str) and s.strip()]
         if named_a and named_b:
-            common = sorted({s for s in named_a if s in named_b})
+            # Names are compared without surrounding blanks and without upper or lower case:
+            # "api", "api " and "API" are the same service.
+            keys_b = {t.casefold() for t in named_b}
+            common = sorted({s for s in named_a if s.casefold() in keys_b})
             if not common:
                 return (False, None)
             return (True, common[0])
     return (True, None)
+
+
+def _same_owner_windows_overlap(op_a: dict[str, Any], op_b: dict[str, Any], now: float) -> bool:
+    """Tell whether two operations of the same owner overlap in time.
+
+    Informational only: the gate never blocks two operations of one owner, so an unreadable
+    window here means "no note", not "fail closed".
+    """
+    win_a, win_b = _planned_window(op_a), _planned_window(op_b)
+    if win_a is None or win_b is None:
+        return False
+    end_a = now if _is_overrunning(op_a, now) else win_a[1]
+    end_b = now if _is_overrunning(op_b, now) else win_b[1]
+    return win_a[0] <= end_b and win_b[0] <= end_a
 
 
 def _record_check(checks: dict[str, bool], name: str, ok: bool) -> None:
@@ -1342,6 +1360,7 @@ def evaluate_gate(
     if invalid_op_errors:
         check("ops_valid", False, "; ".join(invalid_op_errors))
 
+    same_owner_active: list[dict[str, Any]] = []
     if other_ops is not None:
         declared, op_cw_ok = _extract_conflicts_with(op)
         active_conflicts: list[str] = []
@@ -1366,6 +1385,16 @@ def evaluate_gate(
             if not isinstance(other_id, str):
                 conflict_errors.append("in_progress operation has missing or invalid id")
                 continue
+            if other.get("owner") == op_owner and _same_owner_windows_overlap(op, other, now):
+                planned = other.get("planned")
+                same_owner_active.append(
+                    {
+                        "id": other_id,
+                        "status": other_status,
+                        "planned_utc": planned.get("utc"),
+                        "window_s": planned.get("window_s"),
+                    }
+                )
             other_declared, other_cw_ok = _extract_conflicts_with(other)
             if not other_cw_ok:
                 conflict_errors.append(
@@ -1418,6 +1447,8 @@ def evaluate_gate(
         "checks": checks,
         "reasons": reasons,
     }
+    if same_owner_active:
+        result["same_owner_active"] = sorted(same_owner_active, key=lambda n: n["id"])
     if waivers:
         result["waivers"] = waivers
     return result

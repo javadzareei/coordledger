@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from coordledger.check import parse_timestamp
+from coordledger.cli import main
 from coordledger.gate import (
     check_gate,
     find_pending,
@@ -287,3 +288,104 @@ def test_gate_waivers_list_override_inputs(tmp_path: Path) -> None:
     assert any(
         "--max-sync-age-s 999999999" in w and "allows" in w for w in res_age["waivers"]
     )
+
+
+def _announce_second_same_owner(
+    ledger: Path, op_id: str, *, utc: str, window_s: int, status: str = "in_progress"
+) -> None:
+    announce_operation(
+        ledger,
+        "agent-a",
+        op_id=op_id,
+        kind="deploy",
+        title="Second session deploy",
+        services=["web"],
+        impact_scope="own_project",
+        utc=utc,
+        window_s=window_s,
+        rollback="Roll back the deploy",
+        backup_ready=True,
+        status="ready",
+    )
+    if status != "ready":
+        path = ledger / "ops" / "agent-a" / f"{op_id}.json"
+        rec = json.loads(path.read_text())
+        rec["status"] = status
+        path.write_text(json.dumps(rec, indent=2) + "\n")
+
+
+def test_same_owner_second_active_operation_noted_not_blocking(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The gate answers YES but names another active operation of the same owner."""
+    ledger, op_id = _setup_ready_ledger(tmp_path)
+    write_heartbeat(ledger, "agent-a", at="2026-10-13T07:33:00Z")
+    other_id = "agent-a-20261013-web-deploy"
+    now = parse_timestamp("2026-10-13T07:35:00Z")
+    baseline = check_gate(ledger, op_id, now=now)
+    assert baseline["ok"], baseline["reasons"]
+    assert "same_owner_active" not in baseline
+
+    _announce_second_same_owner(ledger, other_id, utc="2026-10-13T07:20:00Z", window_s=3600)
+
+    res = check_gate(ledger, op_id, now=now)
+    assert res["ok"], res["reasons"]
+    assert res["same_owner_active"] == [
+        {"id": other_id, "status": "in_progress", "planned_utc": "2026-10-13T07:20:00Z", "window_s": 3600}
+    ]
+    # GO/NO-GO and the check set stay as they are.
+    assert res["checks"] == baseline["checks"]
+    assert res["reasons"] == baseline["reasons"]
+
+    # The CLI prints the note and still exits 0.
+    assert main(["gate", op_id, "--ledger", str(ledger), "--now", "2026-10-13T07:35:00Z"]) == 0
+    out = capsys.readouterr().out
+    assert "gate " + op_id + ": YES" in out
+    assert f"same owner also has {other_id} active (in_progress); planned 2026-10-13T07:20:00Z +3600s" in out
+
+    # The same answer as JSON carries the same note under a new key.
+    assert main(["gate", op_id, "--ledger", str(ledger), "--now", "2026-10-13T07:35:00Z", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["same_owner_active"] == res["same_owner_active"]
+    assert payload["ok"] is True
+
+
+def test_same_owner_finished_or_non_overlapping_operation_not_noted(tmp_path: Path) -> None:
+    """Finished, cancelled and non-overlapping same-owner operations draw no note."""
+    ledger, op_id = _setup_ready_ledger(tmp_path)
+    write_heartbeat(ledger, "agent-a", at="2026-10-13T07:33:00Z")
+    other_id = "agent-a-20261013-web-deploy"
+    now = parse_timestamp("2026-10-13T07:35:00Z")
+
+    def set_other(utc: str, window_s: int, status: str) -> None:
+        path = ledger / "ops" / "agent-a" / f"{other_id}.json"
+        rec = json.loads(path.read_text())
+        rec["status"] = status
+        rec["planned"]["utc"] = utc
+        rec["planned"]["window_s"] = window_s
+        path.write_text(json.dumps(rec, indent=2) + "\n")
+
+    _announce_second_same_owner(ledger, other_id, utc="2026-10-13T07:20:00Z", window_s=3600)
+
+    # Overlapping window, but the other operation is finished.
+    set_other("2026-10-13T07:20:00Z", 3600, "done")
+    res = check_gate(ledger, op_id, now=now)
+    assert res["ok"], res["reasons"]
+    assert "same_owner_active" not in res
+
+    # Cancelled in an overlapping window: no note either.
+    set_other("2026-10-13T07:20:00Z", 3600, "cancelled")
+    res = check_gate(ledger, op_id, now=now)
+    assert "same_owner_active" not in res
+
+    # Active again, but the window does not overlap: no note.
+    set_other("2026-10-13T08:00:00Z", 600, "in_progress")
+    res = check_gate(ledger, op_id, now=now)
+    assert res["ok"], res["reasons"]
+    assert "same_owner_active" not in res
+
+    # Baseline: no other operation at all, and no new key.
+    (ledger / "ops" / "agent-a" / f"{other_id}.json").unlink()
+    res = check_gate(ledger, op_id, now=now)
+    assert res["ok"], res["reasons"]
+    assert set(res) == {"ok", "checks", "reasons", "sync_source"}
