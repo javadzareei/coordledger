@@ -1,0 +1,1144 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A shared, fail-closed &quot;may I run this?&quot; checklist for AI agents and people, built on JSON files in Git">
+      
+      
+      
+        <link rel="canonical" href="https://javadzareei.github.io/coordledger/upgrades/agent-hooks/">
+      
+      
+      
+      
+        <link rel="prev" href="../../HOOKS/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.8">
+    
+    
+      
+        <title>Agent hooks - coordledger</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="coordledger" class="md-header__button md-logo" aria-label="coordledger" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            coordledger
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Agent hooks
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/javadzareei/coordledger" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    javadzareei/coordledger
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="coordledger" class="md-nav__button md-logo" aria-label="coordledger" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    coordledger
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/javadzareei/coordledger" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    javadzareei/coordledger
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../DESIGN/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Design and architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../PROTOCOL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Protocol
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../HOOKS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Hooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Plans
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Plans
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Agent hooks
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Agent hooks
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-users-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What users get
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Non-goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design-decisions-to-settle-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Design decisions to settle first
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-code-works-today" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How the code works today
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-by-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Step-by-step
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Step-by-step">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#step-1-guards-in-the-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Step 1: guards in the configuration
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-2-the-decision-function-generic-no-claude-code-specifics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Step 2: the decision function (generic, no Claude Code specifics)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-3-the-claude-code-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Step 3: the Claude Code adapter
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-4-a-generic-wrapper-for-other-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Step 4: a generic wrapper for other agents
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-5-docs-and-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Step 5: docs and example
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-split-the-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How to split the work
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#done-when" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Done when
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#risks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Risks
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Why
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-users-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What users get
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Non-goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design-decisions-to-settle-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Design decisions to settle first
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-code-works-today" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How the code works today
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#step-by-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Step-by-step
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Step-by-step">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#step-1-guards-in-the-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Step 1: guards in the configuration
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-2-the-decision-function-generic-no-claude-code-specifics" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Step 2: the decision function (generic, no Claude Code specifics)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-3-the-claude-code-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Step 3: the Claude Code adapter
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-4-a-generic-wrapper-for-other-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Step 4: a generic wrapper for other agents
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-5-docs-and-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Step 5: docs and example
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-split-the-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How to split the work
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#done-when" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Done when
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#risks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Risks
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+    <a href="https://github.com/javadzareei/coordledger/edit/main/docs/upgrades/agent-hooks.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="upgrade-plan-drop-in-agent-hooks-claude-code-first">Upgrade plan: drop-in agent hooks (Claude Code first)<a class="headerlink" href="#upgrade-plan-drop-in-agent-hooks-claude-code-first" title="Permanent link">&para;</a></h1>
+<p>Status: steps 1 to 5 are built; the guide is <a href="../../HOOKS/">HOOKS.md</a>. Hooks for other agents are welcome. The plan
+builds on the shared windows view in issue #51 and on the gate fix in pull request #52.</p>
+<p><strong>Where the result differs from the plan below:</strong></p>
+<ul>
+<li>A guard is also tried on the command without any <code>NAME=value</code> word, wherever it stands. Otherwise a pattern that wants
+    a word at the start of a command would not see it in <code>cd /srv &amp;&amp; DEBUG=1 reboot</code>, and that command would run unchecked.</li>
+<li><code>COORDLEDGER_OP=</code> counts only as the very first word. A guarded command that sets it anywhere else is refused.</li>
+<li>The hook blocks every tool whose input has no text named <code>command</code>, so no tool only looks guarded.</li>
+<li>A command that only calls <code>coordledger</code> is never guarded, so an operation with "reboot" in its title can be announced.</li>
+<li>An explicit <code>--config</code> that drops a guard is refused, like every other weaker setting. The two lists are not merged.</li>
+<li>An unreadable event ends with exit code 2, on which Claude Code blocks the call.</li>
+<li>The example ledger has no guard, because 0.4.0 and older stop at the unknown key. HOOKS.md has guards to copy.</li>
+<li>The settings contain <code>"onFailure": "block"</code>. Without it, Claude Code runs the command when the hook cannot start.</li>
+</ul>
+<h2 id="why">Why<a class="headerlink" href="#why" title="Permanent link">&para;</a></h2>
+<p>coordledger answers "may I run this?", but only when an agent remembers to ask. In the README's scenario,
+agent A hard-resets a shared host while agent B is halfway through a migration. If agent A never calls
+<code>coordledger start</code>, nothing stops it.</p>
+<p>Coding agents now support hooks that run before every tool call and can block it. A ready-made hook makes the
+gate automatic: a command that matches a guarded pattern is refused unless its operation passed the gate and
+was claimed. The agent sees the refusal reasons and can act on them (announce, wait for an ack, ask a human).</p>
+<p>This plan starts with Claude Code, because its PreToolUse hook can deny a call and explain why, and keeps the
+core generic so other agents can use the same check from a wrapper script.</p>
+<h2 id="what-users-get">What users get<a class="headerlink" href="#what-users-get" title="Permanent link">&para;</a></h2>
+<p>In the ledger's <code>coordledger.toml</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[[guard]]</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"hard_reset"</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">pattern</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'^\s*(sudo\s+)?(reboot|shutdown|systemctl\s+(reboot|poweroff))\b'</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">[[guard]]</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"deploy"</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">pattern</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'\bkubectl\s+apply\b|\bterraform\s+apply\b'</span>
+</code></pre></div>
+<p>In the agent's Claude Code settings (<code>.claude/settings.json</code> in the project):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">"PreToolUse"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="p">{</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">        </span><span class="nt">"matcher"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bash"</span><span class="p">,</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">        </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"command"</span><span class="p">,</span><span class="w"> </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"coordledger hook claude-code --ledger /path/to/ledger --as agent-a"</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">        </span><span class="p">]</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">      </span><span class="p">}</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="p">]</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">}</span>
+</code></pre></div>
+<p>Then:</p>
+<ul>
+<li>Commands that match no guard run as before. The hook adds a few milliseconds and never touches the ledger.</li>
+<li>A guarded command runs only when it names its operation (<code>COORDLEDGER_OP=&lt;id&gt; reboot</code>) and that operation
+    was claimed by this participant with <code>coordledger start</code> and still passes the gate.</li>
+<li>Otherwise the call is denied with the gate's reasons and the next step, for example
+    "agent-b has not acknowledged agent-a-20261014-api-deploy; ask agent-b or wait".</li>
+</ul>
+<h2 id="non-goals">Non-goals<a class="headerlink" href="#non-goals" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Not access control.</strong> Anyone who can edit the ledger or the agent's settings can get around this. The
+    README's existing warning stays, and the hook docs repeat it.</li>
+<li>No network calls of its own, no daemon, standard library only.</li>
+<li>The hook never writes to the ledger. Claiming stays an explicit <code>coordledger start</code> step, so the record of
+    who started what is the same as today.</li>
+</ul>
+<h2 id="design-decisions-to-settle-first">Design decisions to settle first<a class="headerlink" href="#design-decisions-to-settle-first" title="Permanent link">&para;</a></h2>
+<p>Please discuss these on the tracking issue before writing code. The plan below assumes the first option each
+time.</p>
+<ol>
+<li><strong>Where guards live.</strong> (a) In the ledger's <code>coordledger.toml</code>, so the team agrees on them in a pull request
+    and the existing rule "an explicit <code>--config</code> may add rules but not drop or relax any" applies; or (b) in a
+    local file per agent. Recommended: (a), with <code>--config</code> able to add guards.</li>
+<li><strong>How a command names its operation.</strong> (a) A leading environment assignment, <code>COORDLEDGER_OP=&lt;id&gt;</code>; or
+    (b) the hook picks the only claimed operation of the guard's kind. Recommended: (a) because it is explicit
+    and shows up in the agent's transcript; (b) can be a later convenience.</li>
+<li><strong>What happens when the ledger cannot be read.</strong> Recommended: deny every shell command while the config cannot be read, since the hook cannot tell which ones are guarded
+    (fail closed, matching the project's design) and say why. Because the hook is registered only for the
+    shell tool, other tools keep working.</li>
+</ol>
+<h2 id="how-the-code-works-today">How the code works today<a class="headerlink" href="#how-the-code-works-today" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>coordledger/check.py</code>: <code>LedgerConfig</code>, <code>load_config()</code> and its strict key check (<code>_CONFIG_FIELDS</code>; unknown
+    keys raise <code>ConfigError</code>), <code>RUNNABLE_STATUS = ("acknowledged", "ready")</code>, <code>ACTIVE_STATUSES</code>, and
+    <code>evaluate_gate()</code>.</li>
+<li><code>coordledger/gate.py</code>: <code>check_gate()</code>, which loads the operation, acks, authorization and heartbeat and
+    returns <code>{"ok": ..., "checks": ..., "reasons": [...]}</code>.</li>
+<li><code>coordledger/ops.py</code>: <code>start_operation()</code>. Note how it re-checks a claim after a push: it calls
+    <code>check_gate()</code> again and accepts the result when the only failing reason is
+    <code>status_runnable: status=started</code>. The hook uses the same rule.</li>
+<li><code>coordledger/cli.py</code>: <code>_build_parser()</code> and the <code>_cmd_*</code> functions.</li>
+</ul>
+<h2 id="step-by-step">Step-by-step<a class="headerlink" href="#step-by-step" title="Permanent link">&para;</a></h2>
+<h3 id="step-1-guards-in-the-configuration">Step 1: guards in the configuration<a class="headerlink" href="#step-1-guards-in-the-configuration" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Add <code>guard</code> to <code>_CONFIG_FIELDS</code> in <code>check.py</code> and a <code>guards: tuple[Guard, ...]</code> field to <code>LedgerConfig</code>,
+    where <code>Guard</code> is a frozen dataclass with <code>kind: str</code> and <code>pattern: re.Pattern[str]</code>.</li>
+<li>Validate each entry: <code>kind</code> must be one of the configured <code>kinds</code>; <code>pattern</code> must compile; reject unknown
+    keys inside a guard. Raise <code>ConfigError</code> with the guard's position on failure.</li>
+<li>When an explicit <code>--config</code> is merged with the ledger's own config, guards from both apply (never fewer).</li>
+<li>Mention <code>[[guard]]</code> in the <strong>Configuration reference</strong> section of the README and add the field to the
+    bundled JSON schema for the config, if there is one.</li>
+<li>Tests in <code>tests/</code> for valid guards, a bad regex, an unknown kind, an unknown key, and merging.</li>
+</ol>
+<h3 id="step-2-the-decision-function-generic-no-claude-code-specifics">Step 2: the decision function (generic, no Claude Code specifics)<a class="headerlink" href="#step-2-the-decision-function-generic-no-claude-code-specifics" title="Permanent link">&para;</a></h3>
+<p>Add <code>coordledger/hook.py</code> with:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">decide</span><span class="p">(</span><span class="n">ledger_root</span><span class="p">,</span> <span class="n">command</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">participant</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">config_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Decision</span>
+</code></pre></div>
+<p><code>Decision</code> holds <code>allow: bool</code>, <code>guard_kind: str | None</code>, <code>op_id: str | None</code> and <code>reasons: list[str]</code>.</p>
+<ol>
+<li>Load the config. On error, return deny with the error as the reason.</li>
+<li>Find the guards whose pattern matches <code>command</code> (<code>re.search</code>). None match: return allow with no reasons.</li>
+<li>Parse leading <code>NAME=value</code> assignments with <code>shlex.split</code> (stop at the first word that is not an
+    assignment). No <code>COORDLEDGER_OP</code>: return deny, listing this participant's operations of the matched kind
+    that are <code>ready</code> or <code>started</code> and whose window covers <code>now</code> (reuse the listing from issue #51 once it
+    exists), and say: "run <code>coordledger start &lt;id&gt;</code>, then prefix the command with <code>COORDLEDGER_OP=&lt;id&gt;</code>".</li>
+<li>Load the operation. It must exist, be owned by <code>participant</code>, have the guard's kind, and have status
+    <code>started</code>. Otherwise deny and say which of these failed.</li>
+<li>Call <code>check_gate(..., participant=participant, now=now)</code>. Allow only if <code>ok</code> is true or the only failing
+    reason is <code>status_runnable: status=started</code>, exactly as <code>start_operation()</code> does after a push. Otherwise
+    deny with the remaining reasons.</li>
+<li>Never raise to the caller: catch everything, and deny with <code>"internal error: &lt;type&gt;: &lt;message&gt;"</code>.</li>
+</ol>
+<p>Unit tests for each branch, using small ledgers built in <code>tmp_path</code> (follow the existing test helpers and the
+<code>examples/two-agent-ledger</code> layout) and fixed <code>now</code> values.</p>
+<h3 id="step-3-the-claude-code-adapter">Step 3: the Claude Code adapter<a class="headerlink" href="#step-3-the-claude-code-adapter" title="Permanent link">&para;</a></h3>
+<p>Add <code>coordledger hook claude-code</code> to <code>cli.py</code>:</p>
+<ol>
+<li>Read one JSON object from standard input. For the shell tool, Claude Code sends the tool name and the
+    command (<code>tool_name</code> and <code>tool_input.command</code> at the time of writing). Check the current hooks reference
+    before implementing, and keep the field access in one small function so it is easy to update.</li>
+<li>If the tool is not the shell tool, or the JSON cannot be parsed as a hook event, allow (exit 0) for
+    non-shell tools and deny for malformed input on the shell tool.</li>
+<li>Call <code>decide()</code>.</li>
+<li>Allow: exit 0 with no output.</li>
+<li>Deny: print the JSON decision that Claude Code documents for PreToolUse (a deny decision with a reason
+    string) to standard output and exit 0. The reason is the decision's reasons joined into a few short lines,
+    ending with the suggested next step. If you choose the simpler documented alternative (exit code 2 with
+    the reason on standard error), say so in the docs.</li>
+<li><code>--ledger</code>, <code>--config</code> and <code>--as</code> work as in other commands; <code>COORDLEDGER_AS</code> also applies.</li>
+</ol>
+<p>Tests run <code>main(["hook", "claude-code", ...])</code> with fake standard input for: unguarded command, guarded
+command without an operation, wrong owner, not started, gate failing (missing ack), gate passing, malformed
+JSON, and a non-shell tool.</p>
+<h3 id="step-4-a-generic-wrapper-for-other-agents">Step 4: a generic wrapper for other agents<a class="headerlink" href="#step-4-a-generic-wrapper-for-other-agents" title="Permanent link">&para;</a></h3>
+<p>Add <code>coordledger hook check --command "&lt;cmd&gt;"</code> that prints the decision (<code>--json</code> for scripts) and exits 0
+for allow and 1 for deny. Any agent framework or shell wrapper can call it before running a command.</p>
+<h3 id="step-5-docs-and-example">Step 5: docs and example<a class="headerlink" href="#step-5-docs-and-example" title="Permanent link">&para;</a></h3>
+<ol>
+<li>New page <code>docs/HOOKS.md</code>: what the hook does, the settings snippet, the full flow
+    (announce, ack, authorize, ready, heartbeat, <code>start</code>, then run with <code>COORDLEDGER_OP=</code>), what it does not
+    protect against, and how to remove it.</li>
+<li>Add guards to <code>examples/two-agent-ledger/coordledger.toml</code> and a short walk-through to the README's
+    Quickstart.</li>
+<li>Add the new commands to the README's CLI table and exit codes.</li>
+</ol>
+<h2 id="how-to-split-the-work">How to split the work<a class="headerlink" href="#how-to-split-the-work" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Depends on</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Step 1, guards in config</td>
+<td>nothing</td>
+<td>small</td>
+</tr>
+<tr>
+<td>Step 2, <code>decide()</code></td>
+<td>step 1</td>
+<td>medium</td>
+</tr>
+<tr>
+<td>Step 3, Claude Code adapter</td>
+<td>step 2</td>
+<td>small</td>
+</tr>
+<tr>
+<td>Step 4, generic <code>hook check</code></td>
+<td>step 2</td>
+<td>small</td>
+</tr>
+<tr>
+<td>Step 5, docs and example</td>
+<td>steps 3 and 4</td>
+<td>small</td>
+</tr>
+<tr>
+<td>Windows view (issue #51)</td>
+<td>nothing</td>
+<td>small to medium, already specified</td>
+</tr>
+</tbody>
+</table>
+<p>Please say on the tracking issue which part you are taking.</p>
+<h2 id="done-when">Done when<a class="headerlink" href="#done-when" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A Claude Code session with the hook installed cannot run a guarded command unless its operation was claimed
+    and still passes the gate, and the refusal explains what is missing.</li>
+<li>Unguarded commands are unaffected.</li>
+<li>All new code is covered by offline tests, <code>ruff check .</code> and <code>pytest</code> pass, and there are still no runtime
+    dependencies.</li>
+</ul>
+<h2 id="risks">Risks<a class="headerlink" href="#risks" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Blocking too much.</strong> Broad patterns frustrate people and they will remove the hook. Keep the examples
+    narrow, and print which guard matched so a bad pattern is easy to find.</li>
+<li><strong>Shell parsing.</strong> Commands can be chained (<code>cd x &amp;&amp; reboot</code>) or quoted. Match guards against the whole
+    command string, not only the first word, and document that patterns are a convenience, not a sandbox.</li>
+<li><strong>Hook format changes.</strong> Keep the Claude Code-specific parsing and output in one small function with its own
+    tests, separate from <code>decide()</code>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      MIT License
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["content.action.edit","content.code.copy","navigation.sections","navigation.top","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
+      
+      
+    
+  </body>
+</html>

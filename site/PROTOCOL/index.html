@@ -1,0 +1,982 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A shared, fail-closed &quot;may I run this?&quot; checklist for AI agents and people, built on JSON files in Git">
+      
+      
+      
+        <link rel="canonical" href="https://javadzareei.github.io/coordledger/PROTOCOL/">
+      
+      
+      
+      
+        <link rel="prev" href="../DESIGN/">
+      
+      
+        <link rel="next" href="../HOOKS/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.8">
+    
+    
+      
+        <title>Protocol - coordledger</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.537d608f.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="coordledger" class="md-header__button md-logo" aria-label="coordledger" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            coordledger
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Protocol
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/javadzareei/coordledger" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    javadzareei/coordledger
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="coordledger" class="md-nav__button md-logo" aria-label="coordledger" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    coordledger
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/javadzareei/coordledger" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    javadzareei/coordledger
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DESIGN/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Design and architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Protocol
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Protocol
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-needs-coordination" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What needs coordination
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-file-per-writer-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        One-file-per-writer layout
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#operation-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Operation lifecycle
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#monitoring-cycle-and-heartbeats" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Monitoring cycle and heartbeats
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fail-closed-gate-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fail-closed gate rules
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#participant-isolation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Participant isolation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#schema-conformance-and-runtime-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Schema conformance and runtime validation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../HOOKS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Hooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Plans
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Plans
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrades/agent-hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Agent hooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-needs-coordination" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What needs coordination
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-file-per-writer-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        One-file-per-writer layout
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#operation-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Operation lifecycle
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#monitoring-cycle-and-heartbeats" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Monitoring cycle and heartbeats
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fail-closed-gate-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Fail-closed gate rules
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#participant-isolation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Participant isolation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#schema-conformance-and-runtime-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Schema conformance and runtime validation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+    <a href="https://github.com/javadzareei/coordledger/edit/main/docs/PROTOCOL.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="coordledger-protocol-v1">coordledger protocol (v1)<a class="headerlink" href="#coordledger-protocol-v1" title="Permanent link">&para;</a></h1>
+<p><code>coordledger</code> defines a Git-native protocol for multiple autonomous agents or human operators
+sharing one host or set of resources. Instead of running a central lock server, participants
+read and write plain JSON files inside a shared Git repository.</p>
+<p>Core invariant: <strong>fail closed</strong>. Missing acknowledgments, missing authorizations, stale clones,
+failed pulls, clock skew, corrupt JSON, or unreachable remotes never count as permission. When
+any check is unknown or false, the gate refuses execution and the operation is safely deferred.</p>
+<h2 id="what-needs-coordination">What needs coordination<a class="headerlink" href="#what-needs-coordination" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Autonomous (no coordination required)</th>
+<th>Record + peer ack (when <code>impact_scope: shared</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading data, running analyses, writing reports</td>
+<td>Deploys that restart or reload shared services</td>
+</tr>
+<tr>
+<td>Commits that do not disturb running services</td>
+<td>Service restarts on shared infrastructure</td>
+</tr>
+<tr>
+<td>A participant's isolated jobs (<code>impact_scope: own_project</code>)</td>
+<td>Network interruption or failover tests</td>
+</tr>
+<tr>
+<td></td>
+<td>Recovery operations affecting shared resources</td>
+</tr>
+<tr>
+<td></td>
+<td>Whole-host reboots or resets (<code>hard_reset</code>)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>impact_scope: own_project</code> records the operation for auditability and does not require peer
+    acknowledgments.</li>
+<li><code>impact_scope: shared</code> requires explicit <code>ack: true</code> with no conflict from every peer listed in
+    <code>requires_ack_from</code> (defaulting to all other configured participants).</li>
+<li>Kinds listed in <code>require_auth_kinds</code> (by default <code>["hard_reset"]</code>) additionally require a
+    human authorization record in <code>auth/&lt;operation-id&gt;.json</code>.</li>
+</ul>
+<h2 id="one-file-per-writer-layout">One-file-per-writer layout<a class="headerlink" href="#one-file-per-writer-layout" title="Permanent link">&para;</a></h2>
+<p>Every record type lives in its own file owned by a single writer so concurrent participants never
+produce Git merge conflicts on the same path:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>coordledger.toml                  ledger configuration (or coordledger.json)
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>ops/&lt;participant&gt;/&lt;id&gt;.json       operations owned by &lt;participant&gt; (only &lt;participant&gt; writes)
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>ack/&lt;id&gt;.&lt;acker&gt;.json             peer &lt;acker&gt;'s acknowledgment or conflict for &lt;id&gt;
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>auth/&lt;id&gt;.json                    explicit human authorization for &lt;id&gt;
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>evidence/&lt;id&gt;.json                machine-readable post-operation outcome (owner writes)
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>status/&lt;participant&gt;.json         &lt;participant&gt;'s latest sync and monitoring heartbeat
+</code></pre></div>
+<ul>
+<li>Operation IDs follow <code>&lt;prefix&gt;-&lt;YYYYMMDD&gt;-&lt;slug&gt;</code> (for example <code>agent-a-20261013-hard-reset</code>).</li>
+<li>Directory and filename stems must match record payloads (<code>ops/&lt;owner&gt;/&lt;id&gt;.json</code> must declare
+    <code>"owner": "&lt;owner&gt;"</code> and <code>"id": "&lt;id&gt;"</code>, <code>ack/&lt;id&gt;.&lt;acker&gt;.json</code> must declare
+    <code>"operation_id": "&lt;id&gt;"</code> and <code>"acker": "&lt;acker&gt;"</code>, etc.). <code>coordledger validate</code> rejects any
+    mismatch.</li>
+</ul>
+<h2 id="operation-lifecycle">Operation lifecycle<a class="headerlink" href="#operation-lifecycle" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>proposed -&gt; acknowledged -&gt; ready -&gt; started -&gt; done
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>                                                 -&gt; failed
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>         -&gt; postponed / cancelled
+</code></pre></div>
+<p>The diagram shows the recommended progression. Reserve <code>started</code> for <code>coordledger start</code>.
+Finish an active operation before moving it back to a pre-start state. An owner can reopen a
+<code>postponed</code> or <code>failed</code> operation when needed.</p>
+<ol>
+<li><strong>Propose (<code>announce</code>)</strong>: the owner writes <code>ops/&lt;owner&gt;/&lt;id&gt;.json</code> with <code>status: "proposed"</code>,
+    planned UTC window, backup status, rollback plan, and prerequisites.</li>
+<li><strong>Acknowledge (<code>ack</code>)</strong>: each peer reviews pending operations and writes
+    <code>ack/&lt;id&gt;.&lt;peer&gt;.json</code> with <code>ack: true</code> (no objection) or <code>ack: false</code> plus a non-empty
+    <code>conflict</code> description.</li>
+<li><strong>Authorize (<code>authorize</code>)</strong>: for high-risk kinds in <code>require_auth_kinds</code>, a human grants
+    explicit approval recorded in <code>auth/&lt;id&gt;.json</code>.</li>
+<li><strong>Prepare (<code>set-status</code>)</strong>: once acked and prerequisites pass, the owner updates its own
+    operation file to <code>acknowledged</code> or <code>ready</code>.</li>
+<li>
+<p><strong>Claim (<code>start</code>)</strong>: pull and validate the trusted revision, record a fresh heartbeat, run
+    <code>coordledger start &lt;id&gt; --as &lt;owner&gt;</code>, and execute only if it records <code>started</code> and exits 0.
+    The command holds the same local lock used by ledger writers. Use <code>gate</code> for inspection; it
+    reads without the lock, so its answer is advice and <code>start</code> decides.
+    With <code>claim_push = true</code> (or <code>start --push</code>), <code>start</code> also commits only the operation file
+    (<code>coordledger: start &lt;id&gt;</code>) and pushes that exact commit to the same branch on <code>claim_remote</code>.
+    Use one push destination and a branch protected against force-pushes and deletion. A rejected
+    push restores the previous local commit and record. The branch moves back only while the claim is
+    its last commit (a compare-and-swap); after a commit by another process, <code>start</code> restores the
+    record, leaves the claim commit in place and names it, so a person can undo it before the next
+    push. A detached HEAD, missing remote, or ledger
+    outside Git makes <code>start</code> say NO without pushing. Hooks and signing are skipped for this commit.
+    An explicit <code>--config</code> cannot turn <code>claim_push</code> off or change <code>claim_remote</code>.</p>
+<p>A push is refused only when Git's own status line for the pushed branch says <code>[rejected]</code> or
+<code>[remote rejected]</code>; text that a server hook prints does not count. On a 60-second push timeout,
+or any other failed push, a bounded probe queries the exact push destination, not the
+clone's cached tracking ref or the remote's possibly different fetch URL. The exact claim at the
+observed remote tip can be recovered as YES if the remaining gate checks still pass. An
+advanced branch is not enough, even if it includes the claim: the operation or other gate
+inputs may have changed. A competing tip outside the claim's ancestry (and not containing
+the claim) means this push cannot fast-forward, so the caller rolls back. An old tip, missing
+ref, unreachable probe, or unverified ancestry does not prove the push failed.
+<code>start</code> returns NO and prints the SHA, keeping the local claim in these unresolved cases.
+Pause execution and retries, inspect the exact remote branch for that SHA and the current
+operation status, cancel an abandoned active claim there, and reconcile the local checkout
+before attempting a new claim. Probing does not push again or update a local tracking ref,
+tag, or <code>FETCH_HEAD</code>.</p>
+</li>
+<li>
+<p><strong>Record (<code>evidence</code>, <code>set-status</code>)</strong>: record the outcome and set the final status
+    (<code>done</code> or <code>failed</code>).</p>
+</li>
+</ol>
+<p>Approvals bind to a SHA-256 digest of the operation ID, owner, kind, title, services, impact,
+scope, planned times, conflicts, backup, prerequisites, reviewer list, target commit, and rollback.
+The encoding uses sorted JSON keys, compact separators, ASCII escaping, and UTF-8. Array order is
+preserved. An old record without a digest or a mismatched positive approval needs renewal. The
+digest checks plan consistency. The Git and filesystem trust boundary establishes authorship.</p>
+<h2 id="monitoring-cycle-and-heartbeats">Monitoring cycle and heartbeats<a class="headerlink" href="#monitoring-cycle-and-heartbeats" title="Permanent link">&para;</a></h2>
+<p><strong>Writing a file to the ledger does not push-notify or wake another participant.</strong> Each
+participant runs on its own schedule (or is nudged by an operator). On every monitoring cycle
+and immediately before any disruptive action, a participant:</p>
+<ol>
+<li>pulls the shared ledger repository from the remote;</li>
+<li>runs <code>coordledger validate</code> (or <code>coordledger review --as &lt;participant&gt;</code>);</li>
+<li>answers pending operations with <code>coordledger ack</code>;</li>
+<li>writes <code>status/&lt;participant&gt;.json</code> via <code>coordledger heartbeat --as &lt;participant&gt;</code> (or
+    <code>--sync-failed</code> if the pull failed);</li>
+<li>commits and pushes its own files.</li>
+</ol>
+<p>When <code>coordledger gate &lt;id&gt;</code> runs without <code>--synced-at</code>, it reads <code>status/&lt;participant&gt;.json</code>
+(for <code>--as</code>, else <code>COORDLEDGER_AS</code>, else <code>default_participant</code>, else the operation owner) to verify
+both <code>sync_ok != false</code> and <code>0 &lt;= now - heartbeat.at &lt;= max_sync_age_s</code>. A missing, unreadable,
+symlinked, failed, future-dated, or stale heartbeat fails the gate closed.</p>
+<p><code>coordledger heartbeat</code> records the ledger clone's <code>HEAD</code> as <code>commit</code> when the ledger is in a Git
+work tree (or the value of <code>--commit</code>). When the gate reads a heartbeat with a <code>commit</code> inside a
+Git work tree, that commit must be <code>HEAD</code> or one of its ancestors; a clone reset behind the commit
+it reported, one that never had it, or a repository with no commits yet fails <code>sync_healthy</code>.
+Outside Git, or when Git is not installed, the commit is not checked. A clone that Git cannot read
+is not "outside Git": when Git refuses it (for example because it belongs to another account), does
+not answer in time, cannot read the commit <code>HEAD</code> names, finds a repository but no work tree at the
+ledger, or reports another error, <code>sync_healthy</code> fails with that message, and <code>coordledger heartbeat</code>
+stops instead of leaving <code>commit</code> out. So keep a ledger either in a work tree or outside Git, not
+in a bare repository. If you trust a clone that belongs to another account, add it to
+<code>safe.directory</code> in your own Git configuration; that setting is honoured. Git reads that clone's
+configuration then, but nothing is fetched and no program named in it is run. A repository that uses
+SHA-256 has no commit that fits the ledger format, so its heartbeats have no <code>commit</code>.</p>
+<p><code>--synced-at</code> replaces a missing heartbeat for diagnostics, but if the participant's heartbeat
+reports <code>sync_ok: false</code>, the gate still fails <code>sync_healthy</code>.</p>
+<h2 id="fail-closed-gate-rules">Fail-closed gate rules<a class="headerlink" href="#fail-closed-gate-rules" title="Permanent link">&para;</a></h2>
+<p><code>coordledger.check.evaluate_gate</code> returns <code>ok: true</code> if and only if every applicable check passes:</p>
+<ol>
+<li><strong>Schema valid (<code>schema_valid</code>)</strong>: operation passes full schema and config validation.</li>
+<li><strong>Runnable status (<code>status_runnable</code>)</strong>: status is <code>acknowledged</code> or <code>ready</code>. An operation that is
+    already <code>started</code> or <code>in_progress</code> is not runnable again, and a finished one (<code>done</code>, <code>cancelled</code>,
+    <code>failed</code>) can never return to a runnable status; announce a new operation instead.</li>
+<li><strong>Sync healthy (<code>sync_healthy</code>)</strong>: the latest heartbeat records <code>sync_ok: true</code>. A missing
+    <code>sync_ok</code> counts as unhealthy.</li>
+<li><strong>Sync fresh (<code>sync_fresh</code>)</strong>: <code>0 &lt;= now - fetched_at &lt;= max_sync_age_s</code> (default 1800 s).</li>
+<li><strong>Within window (<code>within_window</code>)</strong>: <code>planned.utc &lt;= now &lt;= planned.utc + planned.window_s</code>.</li>
+<li><strong>Backup ready (<code>backup_ready</code>)</strong>: <code>backup.ready === true</code>.</li>
+<li><strong>Rollback documented (<code>rollback_present</code>)</strong>: <code>rollback</code> is a non-empty plan (&gt;= 3 chars).</li>
+<li><strong>Configured prerequisites (<code>prereq_&lt;key&gt;</code>)</strong>: for the operation's <code>kind</code>, every key/value pair
+    defined in <code>[prerequisites.&lt;kind&gt;]</code> is explicitly present in <code>prerequisites</code> and matches
+    exactly (strict type matching, so booleans never match integers and missing keys never match
+    <code>null</code>).</li>
+<li><strong>Human authorization (<code>owner_authorized</code>)</strong>: when <code>kind</code> is in <code>require_auth_kinds</code> (or
+    <code>--require-auth</code> is passed), a valid <code>auth/&lt;id&gt;.json</code> with <code>owner_authorized: true</code> exists.
+    Even for kinds not in <code>require_auth_kinds</code> (or when <code>--no-require-auth</code> is passed), an existing
+    corrupt, mismatched, or explicitly revoked (<code>owner_authorized: false</code>) <code>auth/&lt;id&gt;.json</code> fails
+    the gate closed. When <code>--no-require-auth</code> skips an authorization the ledger's config asks for,
+    the result lists it under <code>waivers</code> and the text output prints it.</li>
+<li><strong>Peer acknowledgments (<code>ack_&lt;peer&gt;</code>)</strong>: shared operations require all peers by default.
+    Only <code>ack_policy = "listed"</code> with a nonempty list narrows that set. Each required peer has a valid
+    <code>ack/&lt;id&gt;.&lt;peer&gt;.json</code> with <code>ack: true</code> and no conflict. Self-acknowledgments by the operation
+    owner are ignored by <code>evaluate_gate</code> and rejected by <code>validate</code>.
+    The gate ignores optional positive acknowledgments, while an explicit conflict from any peer blocks it.</li>
+<li><strong>No conflicts and valid ack records (<code>no_conflict</code>, <code>acks_valid</code>)</strong>: no valid acknowledgment
+    from <em>any</em> participant (even one not in <code>requires_ack_from</code>, and even when <code>--no-require-ack</code>
+    is passed) flags a non-empty <code>conflict</code>, and no corrupt, symlinked, or duplicate ack record
+    exists for the operation (<code>acks_valid</code>).</li>
+<li><strong>No active conflicting operation (<code>no_active_conflict_op</code>, <code>ops_valid</code>)</strong>: the gate and
+    <code>validate</code> apply the same schema, path, ownership, and ID uniqueness rules to all operation
+    files. Either direction of a declared conflict blocks while the other operation has status
+    <code>started</code> or <code>in_progress</code>. A reference may name a future operation that has not been announced.
+    Files under <code>ops/</code> that cannot be operation records (a non-JSON file, an extra subdirectory,
+    a file directly under <code>ops/</code>) are listed as gate <code>warnings</code> and fail only <code>validate</code>. A broken
+    or invalid <code>.json</code> operation record still fails <code>ops_valid</code>, because it could hide a
+    conflicting operation.</li>
+<li><strong>No overlapping shared operation (<code>no_shared_overlap</code>)</strong>: even when nobody declared a
+    conflict, the gate refuses while another participant's operation has status <code>started</code> or
+    <code>in_progress</code>, either that operation or this one is <code>shared</code>, and the two planned windows
+    overlap. An operation that is still active after its planned window has not ended, so its
+    window counts as open until now: it keeps blocking until its owner sets its status to <code>done</code>,
+    <code>failed</code> or <code>cancelled</code>. An unreadable window on either operation also blocks. This is the
+    same rule <code>validate</code> applies to two active operations.</li>
+</ol>
+<h2 id="participant-isolation">Participant isolation<a class="headerlink" href="#participant-isolation" title="Permanent link">&para;</a></h2>
+<p>Each participant touches only its own directories and files in the ledger (<code>ops/&lt;self&gt;/</code>,
+<code>ack/&lt;op&gt;.&lt;self&gt;.json</code>, <code>status/&lt;self&gt;.json</code>, and <code>evidence/&lt;self-op&gt;.json</code>). Paired with Git
+branch protection and <code>CODEOWNERS</code> or PR checks running <code>coordledger validate</code>, teams can enforce
+write boundaries at merge time.</p>
+<h2 id="schema-conformance-and-runtime-validation">Schema conformance and runtime validation<a class="headerlink" href="#schema-conformance-and-runtime-validation" title="Permanent link">&para;</a></h2>
+<p>The development suite passes shared synthetic examples for all five record types
+through the bundled Draft 2020-12 schemas (with date-time format checking) and
+<code>coordledger validate</code>. Valid records, missing required fields, unknown fields,
+and boolean schema versions are tested. The schema checker is a development
+only dependency. The runtime remains standard-library only.</p>
+<p>A schema-valid record is not necessarily valid in a ledger. Python additionally
+checks configured participants and kinds, record paths and ownership, references
+between records, and time-zone/local-time consistency. The execution gate also
+checks freshness, approvals, conflicts, prerequisites and plan digests; JSON
+Schema alone never authorizes execution. The Python validator requires actual
+integers where specified, while JSON Schema also accepts mathematically integral
+JSON numbers such as 1.0. The conformance fixtures test the shared contract, not
+an equivalence claim for every possible JSON input.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      MIT License
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.action.edit","content.code.copy","navigation.sections","navigation.top","search.highlight"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.3509a7a6.min.js"></script>
+      
+      
+    
+  </body>
+</html>

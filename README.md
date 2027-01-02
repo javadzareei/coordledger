@@ -4,6 +4,7 @@
 [![Python](https://img.shields.io/pypi/pyversions/coordledger)](https://pypi.org/project/coordledger/)
 [![CI](https://github.com/javadzareei/coordledger/actions/workflows/ci.yml/badge.svg)](https://github.com/javadzareei/coordledger/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/javadzareei/coordledger/blob/main/LICENSE)
+> Documentation: https://javadzareei.github.io/coordledger/ (built from `docs/`; the site itself is not published yet)
 
 **A shared, fail-closed "may I run this?" checklist for AI agents and people sharing one machine,
 built on JSON files in Git.**
