@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <url>
+        <loc>https://javadzareei.github.io/coordledger/</loc>
+      </url>
+      <url>
+        <loc>https://javadzareei.github.io/coordledger/DESIGN/</loc>
+      </url>
+      <url>
+        <loc>https://javadzareei.github.io/coordledger/HOOKS/</loc>
+      </url>
+      <url>
+        <loc>https://javadzareei.github.io/coordledger/PROTOCOL/</loc>
+      </url>
+      <url>
+        <loc>https://javadzareei.github.io/coordledger/upgrades/agent-hooks/</loc>
+      </url>
+</urlset>

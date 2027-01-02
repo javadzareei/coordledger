@@ -1,0 +1,903 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A shared, fail-closed &quot;may I run this?&quot; checklist for AI agents and people, built on JSON files in Git">
+      
+      
+      
+        <link rel="canonical" href="https://javadzareei.github.io/coordledger/DESIGN/">
+      
+      
+      
+      
+        <link rel="prev" href="./..">
+      
+      
+        <link rel="next" href="../PROTOCOL/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.8">
+    
+    
+      
+        <title>Design and architecture - coordledger</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.537d608f.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="coordledger" class="md-header__button md-logo" aria-label="coordledger" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            coordledger
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Design and architecture
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/javadzareei/coordledger" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    javadzareei/coordledger
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="coordledger" class="md-nav__button md-logo" aria-label="coordledger" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    coordledger
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/javadzareei/coordledger" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    javadzareei/coordledger
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Design and architecture
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Design and architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#module-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Module architecture
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Module architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pure-core-vs-filesystem-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Pure core vs. filesystem adapter
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Configuration model
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validation-invariants" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validation invariants
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trust-boundaries-and-threat-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Trust boundaries and threat model
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PROTOCOL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Protocol
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../HOOKS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Hooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Plans
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Plans
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrades/agent-hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Agent hooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#module-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Module architecture
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Module architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pure-core-vs-filesystem-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Pure core vs. filesystem adapter
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Configuration model
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validation-invariants" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validation invariants
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trust-boundaries-and-threat-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Trust boundaries and threat model
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+    <a href="https://github.com/javadzareei/coordledger/edit/main/docs/DESIGN.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="design-and-architecture">Design and Architecture<a class="headerlink" href="#design-and-architecture" title="Permanent link">&para;</a></h1>
+<p><code>coordledger</code> is intentionally small, pure Python (3.11+ standard library only at runtime, plus <code>tzdata</code> on Windows), and
+layered so that all decision logic can be audited and tested without mocking clocks, filesystems,
+or network calls.</p>
+<h2 id="module-architecture">Module architecture<a class="headerlink" href="#module-architecture" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>coordledger/
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  schema/          JSON Schema Draft 2020-12 files shipped as package data
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    operation.schema.json
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    ack.schema.json
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    auth.schema.json
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    heartbeat.schema.json
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    evidence.schema.json
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>  check.py         Pure config parsing, record validators, and evaluate_gate()
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  gate.py          Disk discovery, heartbeat sync lookup, validate_ledger(), check_gate(), find_pending(), list_windows()
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>  ops.py           Atomic symlink-safe writers (init, heartbeat, announce, ack, authorize, set-status, evidence, review)
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>  hook.py          decide() for one shell command of an agent, and the translation for Claude Code
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>  cli.py           Argument parsing and exit-code mapping for the coordledger CLI
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>  __main__.py      Supports `python -m coordledger` invocation
+</code></pre></div>
+<h3 id="pure-core-vs-filesystem-adapter">Pure core vs. filesystem adapter<a class="headerlink" href="#pure-core-vs-filesystem-adapter" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>coordledger.check</code></strong> never reads the system clock, environment variables, or network. Callers
+    pass <code>now</code>, <code>sync</code>, and <code>LedgerConfig</code> explicitly. This guarantees deterministic gate evaluation
+    and makes every failure mode easy to reproduce in unit tests.</li>
+<li><strong><code>coordledger.gate</code></strong> translates a ledger directory on disk into inputs for
+    <code>coordledger.check</code>. It enforces path-vs-payload integrity (for example, <code>ops/&lt;dir&gt;/&lt;file&gt;.json</code>
+    must match <code>owner == &lt;dir&gt;</code> and <code>id == &lt;file&gt;</code>), rejects symlinks inside the ledger root,
+    detects duplicate operation IDs, self-acks, orphan records, stray files, and unreadable
+    directories, rejects corrupt op/ack/auth/heartbeat files instead of silently ignoring them, and
+    reads <code>status/&lt;participant&gt;.json</code> whenever <code>--synced-at</code> is omitted.</li>
+<li><strong><code>coordledger.ops</code></strong> handles initialization and mutations. Every write validates the resulting
+    record <em>before</em> writing to a temporary file in the same directory and replacing the target
+    atomically with <code>os.replace</code>, refusing to follow symlinks anywhere under the ledger root.
+    Ledger mutations are serialized with an in-process lock and POSIX
+    advisory <code>flock</code> on the ledger directory. All cooperating ledger writers use that same lock.
+    The local <code>start</code> command requires functioning POSIX <code>flock</code>. It checks the gate and writes
+    the claim while holding the lock. A deployment spanning multiple checkouts needs an external lease.</li>
+<li><strong><code>coordledger.hook</code></strong> reads guards from the config and calls <code>check_gate()</code>. It never writes and
+    never raises: an exception would end the hook with an exit code that agents read as "go ahead".
+    What it cannot read, it refuses. The operation counts only as the first word of a command,
+    where it is explicit and stands in the agent's transcript.</li>
+</ul>
+<h2 id="configuration-model">Configuration model<a class="headerlink" href="#configuration-model" title="Permanent link">&para;</a></h2>
+<p>Every ledger carries a single root configuration file: <code>coordledger.toml</code> (parsed via stdlib
+<code>tomllib</code>) or <code>coordledger.json</code> (parsed via stdlib <code>json</code>). If both exist in the same directory,
+<code>load_config</code> raises <code>ConfigError</code> rather than guessing. Symlinked config files inside the ledger
+root are rejected.</p>
+<p>Supported keys:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema_version</code></td>
+<td>int (<code>1</code>)</td>
+<td><code>1</code></td>
+<td>Configuration schema version</td>
+</tr>
+<tr>
+<td><code>participants</code></td>
+<td>list[str]</td>
+<td><em>(required)</em></td>
+<td>Allowed participant IDs (<code>\A[a-z0-9][a-z0-9_-]{0,63}\Z</code>)</td>
+</tr>
+<tr>
+<td><code>default_participant</code></td>
+<td>str</td>
+<td><code>None</code></td>
+<td>Fallback writer/heartbeat identity when <code>--as</code> and <code>COORDLEDGER_AS</code> are unset</td>
+</tr>
+<tr>
+<td><code>ack_policy</code></td>
+<td><code>"all"</code> or <code>"listed"</code></td>
+<td><code>"all"</code></td>
+<td>Shared-operation peer quorum</td>
+</tr>
+<tr>
+<td><code>max_sync_age_s</code></td>
+<td>int &gt;= 0</td>
+<td><code>1800</code></td>
+<td>Maximum allowed heartbeat age in seconds</td>
+</tr>
+<tr>
+<td><code>kinds</code></td>
+<td>list[str]</td>
+<td><code>deploy</code>, <code>service_restart</code>, <code>net_test</code>, <code>recovery</code>, <code>hard_reset</code>, <code>other</code></td>
+<td>Allowed operation kinds</td>
+</tr>
+<tr>
+<td><code>require_auth_kinds</code></td>
+<td>list[str]</td>
+<td><code>["hard_reset"]</code></td>
+<td>Operation kinds that require <code>auth/&lt;id&gt;.json</code> by default</td>
+</tr>
+<tr>
+<td><code>prerequisites</code></td>
+<td>map[kind, map[str, scalar]]</td>
+<td><code>{}</code></td>
+<td>Per-kind key/value prerequisites (<code>str</code>, <code>int</code>, <code>bool</code>, or <code>null</code> in JSON; TOML rejects <code>null</code>)</td>
+</tr>
+<tr>
+<td><code>claim_push</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td><code>start</code> commits and pushes its claim; a failed push means NO</td>
+</tr>
+<tr>
+<td><code>claim_remote</code></td>
+<td>str</td>
+<td><code>"origin"</code></td>
+<td>Git remote that claims are pushed to</td>
+</tr>
+<tr>
+<td><code>guard</code></td>
+<td>list of <code>{kind, pattern}</code></td>
+<td><code>[]</code></td>
+<td>Shell commands that <code>coordledger hook</code> refuses without a started operation of <code>kind</code>. An explicit <code>--config</code> may add guards, not drop one</td>
+</tr>
+</tbody>
+</table>
+<p>On the CLI, <code>--prereq KEY=VALUE</code> (and <code>init --prereq KIND:KEY=VALUE</code>) coerces bare <code>true</code>/<code>false</code>
+to booleans, <code>null</code> to JSON <code>null</code>, and base-10 integer literals to integers; explicit prefixes
+<code>str:</code>, <code>int:</code>, and <code>bool:</code> force the corresponding type. Because TOML has no <code>null</code> value,
+<code>coordledger init --format toml</code> rejects <code>null</code> prerequisites explicitly and advises <code>--format json</code>.</p>
+<h2 id="validation-invariants">Validation invariants<a class="headerlink" href="#validation-invariants" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>No external validator dependency</strong>: JSON Schema Draft 2020-12 files are shipped as package
+    data (accessible via <code>coordledger.load_schema(name)</code>) for documentation and external tooling,
+    while <code>coordledger.check</code> enforces the exact same constraints natively in Python.</li>
+<li><strong>Strict JSON and integer checking</strong>: <code>load_json</code> rejects non-standard <code>NaN</code>/<code>Infinity</code>
+    constants and duplicate object keys. Python's <code>isinstance(True, int)</code> is <code>True</code>, so
+    <code>coordledger.check</code> uses <code>is_strict_int()</code> and <code>is_strict_number()</code> everywhere integers or
+    numeric timestamps are expected (<code>schema_version</code>, <code>planned.window_s</code>, <code>max_sync_age_s</code>, <code>now</code>,
+    <code>fetched_at</code>, and prerequisite comparisons), rejecting booleans and non-finite floats.</li>
+<li><strong>Strict object keys and regex anchors</strong>: every record validator enforces
+    <code>additionalProperties: false</code> to catch typos early, and every identifier regex uses <code>\A...\Z</code>
+    with <code>fullmatch</code> so trailing newlines are rejected.</li>
+<li><strong>Timezone neutrality and strict timestamps</strong>: <code>planned.utc</code> and record timestamps must be
+    strict RFC 3339 date-time strings with an explicit offset and no surrounding whitespace. Optional
+    <code>planned.local</code> must be a valid ISO-8601 date-time string paired with an IANA <code>planned.timezone</code>
+    name (<code>dependentRequired</code>); no fixed timezone is built into the package.</li>
+</ol>
+<h2 id="trust-boundaries-and-threat-model">Trust boundaries and threat model<a class="headerlink" href="#trust-boundaries-and-threat-model" title="Permanent link">&para;</a></h2>
+<p><code>coordledger</code> is a <strong>coordination and audit protocol</strong>, not a cryptographic access-control system
+by itself:</p>
+<ul>
+<li>File ownership (<code>ops/&lt;owner&gt;/</code>, <code>ack/&lt;id&gt;.&lt;acker&gt;.json</code>, <code>auth/&lt;id&gt;.json</code>) is enforced by
+    <code>coordledger validate</code> on file contents vs. file paths, but Git write permissions are enforced
+    by your Git host (branch protection, <code>CODEOWNERS</code>, required PR reviews, and signed commits).</li>
+<li><code>auth/&lt;id&gt;.json</code> records <em>who</em> authorized an operation and <em>where</em>, but v0.1.0 does not verify
+    GPG or SSH commit signatures on <code>auth/</code> files. Teams requiring cryptographic proof of human
+    approval should require signed commits and protected <code>auth/</code> paths via <code>CODEOWNERS</code> on their Git
+    host (signature verification in the gate is tracked on the roadmap).</li>
+<li>Because the gate trusts the local clone's <code>status/&lt;participant&gt;.json</code> timestamp (or <code>--synced-at</code>),
+    the wrapper that invokes <code>coordledger gate</code> must run <code>git pull --ff-only</code> and update the
+    heartbeat before calling the gate.</li>
+<li>A guard matches the text of a shell command. Scripts, aliases, encoded strings and other tools pass
+    it, and whoever can edit the ledger or the agent's settings can remove it. The hook keeps an agent
+    from forgetting the gate, not from working around it.</li>
+</ul>
+<p>JSON Schemas describe wire structure. The Python validators also enforce configuration, ledger path
+and identity consistency, known timezones, and operation plan binding at gate time. Legacy approval
+records remain structurally readable for audit. The gate requires renewed positive approval when a
+record lacks a matching plan digest. <code>start</code> requires a stable, trusted local worktree, a working
+POSIX directory lock, and an available IANA database when the plan names a timezone.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      MIT License
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.action.edit","content.code.copy","navigation.sections","navigation.top","search.highlight"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.3509a7a6.min.js"></script>
+      
+      
+    
+  </body>
+</html>
