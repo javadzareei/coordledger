@@ -216,3 +216,18 @@ def test_planned_windows_respect_the_service_comparison(tmp_path) -> None:
     windows, _invalid = list_windows(ledger, now=NOW)
     windows = {w["id"]: w for w in windows}
     assert windows[op_a]["overlaps"] == [op_b]
+
+
+def test_service_names_are_compared_without_blanks_or_case() -> None:
+    conflict, service = _shared_pair_conflict(_op(["api"]), _op(["api "], "y"), NOW, _config(True))
+    assert (conflict, service) == (True, "api")
+
+
+def test_service_names_are_compared_without_upper_or_lower_case() -> None:
+    conflict, service = _shared_pair_conflict(_op(["API"]), _op(["api"], "y"), NOW, _config(True))
+    assert conflict is True
+    assert service in ("API", "api")
+
+
+def test_stripped_and_casefolded_names_still_differ_from_others() -> None:
+    assert _shared_pair_conflict(_op(["api"]), _op(["db"], "y"), NOW, _config(True)) == (False, None)
